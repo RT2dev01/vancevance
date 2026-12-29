@@ -1,0 +1,114 @@
+[
+  {
+    "name": "SKILL.md",
+    "path": "skills/taste-skill/SKILL.md",
+    "sha": "8d88f6903b6d34ff9f8dcfe7e21e1475b59b76b8",
+    "size": 5875,
+    "url": "https://api.github.com/repos/Leonxlnx/taste-skill/contents/skills/taste-skill/SKILL.md?ref=main",
+    "html_url": "https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md",
+    "git_url": "https://api.github.com/repos/Leonxlnx/taste-skill/git/blobs/8d88f6903b6d34ff9f8dcfe7e21e1475b59b76b8",
+    "download_url": "https://raw.githubusercontent.com/Leonxlnx/taste-skill/main/skills/taste-skill/SKILL.md",
+    "type": "file",
+    "_links": {
+      "self": "https://api.github.com/repos/Leonxlnx/taste-skill/contents/skills/taste-skill/SKILL.md?ref=main",
+      "git": "https://api.github.com/repos/Leonxlnx/taste-skill/git/blobs/8d88f6903b6d34ff9f8dcfe7e21e1475b59b76b8",
+      "html": "https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md"
+    }
+  },
+  {
+    "name": "assets",
+    "path": "skills/taste-skill/assets",
+    "sha": "9cc00a38f42a9d7cbbed1301e3bd138f4a7faf09",
+    "size": 0,
+    "url": "https://api.github.com/repos/Leonxlnx/taste-skill/contents/skills/taste-skill/assets?ref=main",
+    "html_url": "https://github.com/Leonxlnx/taste-skill/tree/main/skills/taste-skill/assets",
+    "git_url": "https://api.github.com/repos/Leonxlnx/taste-skill/git/trees/9cc00a38f42a9d7cbbed1301e3bd138f4a7faf09",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Leonxlnx/taste-skill/contents/skills/taste-skill/assets?ref=main",
+      "git": "https://api.github.com/repos/Leonxlnx/taste-skill/git/trees/9cc00a38f42a9d7cbbed1301e3bd138f4a7faf09",
+      "html": "https://github.com/Leonxlnx/taste-skill/tree/main/skills/taste-skill/assets"
+    }
+  },
+  {
+    "name": "library",
+    "path": "skills/taste-skill/library",
+    "sha": "ada809f5abbf32139920a74deccb34881ae8ae7b",
+    "size": 0,
+    "url": "https://api.github.com/repos/Leonxlnx/taste-skill/contents/skills/taste-skill/library?ref=main",
+    "html_url": "https://github.com/Leonxlnx/taste-skill/tree/main/skills/taste-skill/library",
+    "git_url": "https://api.github.com/repos/Leonxlnx/taste-skill/git/trees/ada809f5abbf32139920a74deccb34881ae8ae7b",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Leonxlnx/taste-skill/contents/skills/taste-skill/library?ref=main",
+      "git": "https://api.github.com/repos/Leonxlnx/taste-skill/git/trees/ada809f5abbf32139920a74deccb34881ae8ae7b",
+      "html": "https://github.com/Leonxlnx/taste-skill/tree/main/skills/taste-skill/library"
+    }
+  },
+  {
+    "name": "references",
+    "path": "skills/taste-skill/references",
+    "sha": "71a05cfc9ea079d73707d508ac92c25bfdca2c9e",
+    "size": 0,
+    "url": "https://api.github.com/repos/Leonxlnx/taste-skill/contents/skills/taste-skill/references?ref=main",
+    "html_url": "https://github.com/Leonxlnx/taste-skill/tree/main/skills/taste-skill/references",
+    "git_url": "https://api.github.com/repos/Leonxlnx/taste-skill/git/trees/71a05cfc9ea079d73707d508ac92c25bfdca2c9e",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Leonxlnx/taste-skill/contents/skills/taste-skill/references?ref=main",
+      "git": "https://api.github.com/repos/Leonxlnx/taste-skill/git/trees/71a05cfc9ea079d73707d508ac92c25bfdca2c9e",
+      "html": "https://github.com/Leonxlnx/taste-skill/tree/main/skills/taste-skill/references"
+    }
+  },
+  {
+    "name": "scripts",
+    "path": "skills/taste-skill/scripts",
+    "sha": "08c34be1a321bb74a768cb9c27307057d159d10b",
+    "size": 0,
+    "url": "https://api.github.com/repos/Leonxlnx/taste-skill/contents/skills/taste-skill/scripts?ref=main",
+    "html_url": "https://github.com/Leonxlnx/taste-skill/tree/main/skills/taste-skill/scripts",
+    "git_url": "https://api.github.com/repos/Leonxlnx/taste-skill/git/trees/08c34be1a321bb74a768cb9c27307057d159d10b",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Leonxlnx/taste-skill/contents/skills/taste-skill/scripts?ref=main",
+      "git": "https://api.github.com/repos/Leonxlnx/taste-skill/git/trees/08c34be1a321bb74a768cb9c27307057d159d10b",
+      "html": "https://github.com/Leonxlnx/taste-skill/tree/main/skills/taste-skill/scripts"
+    }
+  },
+  {
+    "name": "subskills",
+    "path": "skills/taste-skill/subskills",
+    "sha": "191c6181240b5bef64dc4df523db66be411606e7",
+    "size": 0,
+    "url": "https://api.github.com/repos/Leonxlnx/taste-skill/contents/skills/taste-skill/subskills?ref=main",
+    "html_url": "https://github.com/Leonxlnx/taste-skill/tree/main/skills/taste-skill/subskills",
+    "git_url": "https://api.github.com/repos/Leonxlnx/taste-skill/git/trees/191c6181240b5bef64dc4df523db66be411606e7",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Leonxlnx/taste-skill/contents/skills/taste-skill/subskills?ref=main",
+      "git": "https://api.github.com/repos/Leonxlnx/taste-skill/git/trees/191c6181240b5bef64dc4df523db66be411606e7",
+      "html": "https://github.com/Leonxlnx/taste-skill/tree/main/skills/taste-skill/subskills"
+    }
+  },
+  {
+    "name": "tools",
+    "path": "skills/taste-skill/tools",
+    "sha": "fc163c013f9b8366b20ec40e500214f1e481e158",
+    "size": 0,
+    "url": "https://api.github.com/repos/Leonxlnx/taste-skill/contents/skills/taste-skill/tools?ref=main",
+    "html_url": "https://github.com/Leonxlnx/taste-skill/tree/main/skills/taste-skill/tools",
+    "git_url": "https://api.github.com/repos/Leonxlnx/taste-skill/git/trees/fc163c013f9b8366b20ec40e500214f1e481e158",
+    "download_url": null,
+    "type": "dir",
+    "_links": {
+      "self": "https://api.github.com/repos/Leonxlnx/taste-skill/contents/skills/taste-skill/tools?ref=main",
+      "git": "https://api.github.com/repos/Leonxlnx/taste-skill/git/trees/fc163c013f9b8366b20ec40e500214f1e481e158",
+      "html": "https://github.com/Leonxlnx/taste-skill/tree/main/skills/taste-skill/tools"
+    }
+  }
+]
