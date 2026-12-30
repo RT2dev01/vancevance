@@ -11,7 +11,7 @@ export const BOOKS: Record<
 > = {
   foyer: {
     label: "Foyer",
-    blurb: "Comptes du foyer. Visibles seulement dans cet onglet.",
+    blurb: "Comptes du foyer. Visibles seulement dans ce navigateur.",
     in: ["Salaire", "Activité", "Aides", "Autres entrées"],
     out: [
       "Logement",
@@ -27,7 +27,7 @@ export const BOOKS: Record<
   },
   atelier: {
     label: "Entreprise",
-    blurb: "Comptes de la petite entreprise. Visibles seulement dans cet onglet.",
+    blurb: "Comptes de la petite entreprise. Visibles seulement dans ce navigateur.",
     in: ["Prestations", "Ventes", "Aides", "Autres entrées"],
     out: [
       "Loyer",

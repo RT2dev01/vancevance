@@ -20,6 +20,13 @@ export type Decision = {
   targetCents: number
 }
 
+export type BookSnapshot = {
+  book: BookId
+  month: string
+  entries: Entry[]
+  decisions: Decision[]
+}
+
 export type Evidence = {
   id: string
   date: string

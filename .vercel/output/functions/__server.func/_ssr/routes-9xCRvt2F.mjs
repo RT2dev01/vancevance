@@ -1,14 +1,13 @@
 import { r as __toESM } from "../_runtime.mjs";
 import { Wt as require_react, y as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
-import { t as create } from "../_libs/zustand.mjs";
-import { t as argon2idAsync } from "../_libs/noble__hashes.mjs";
-// node_modules/.nitro/vite/services/ssr/assets/routes-BqqiUw8z.js
+import { n as create, t as persist } from "../_libs/zustand.mjs";
+// node_modules/.nitro/vite/services/ssr/assets/routes-9xCRvt2F.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var BOOKS = {
 	foyer: {
 		label: "Foyer",
-		blurb: "Comptes du foyer. Visibles seulement dans cet onglet.",
+		blurb: "Comptes du foyer. Visibles seulement dans ce navigateur.",
 		in: [
 			"Salaire",
 			"Activité",
@@ -29,7 +28,7 @@ var BOOKS = {
 	},
 	atelier: {
 		label: "Entreprise",
-		blurb: "Comptes de la petite entreprise. Visibles seulement dans cet onglet.",
+		blurb: "Comptes de la petite entreprise. Visibles seulement dans ce navigateur.",
 		in: [
 			"Prestations",
 			"Ventes",
@@ -207,317 +206,13 @@ function parseCents(raw) {
 	const cents = Math.round(value * 100);
 	return cents > 0 ? cents : null;
 }
-var STORAGE_KEY = "tenue-session";
-var AAD = new TextEncoder().encode("tenue-v1");
-var WRAP_AAD = new TextEncoder().encode("tenue-wrap");
-var RECOVERY_PERSON = "secours";
-var KDF = {
-	t: 2,
-	m: 19456,
-	p: 1,
-	dkLen: 32
-};
-var CODE_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
-var dataKey = null;
-var legacyKey = null;
-var legacySalt = null;
-var passwordWrap = null;
-var recoveryWrap = null;
-var writeGen = 0;
-function scrubPlaintext() {
-	if (typeof window === "undefined") return;
-	try {
-		window.localStorage.removeItem("tenue-livre");
-	} catch {}
-	try {
-		const raw = window.sessionStorage.getItem(STORAGE_KEY);
-		if (raw && !isEnvelope(raw)) window.sessionStorage.removeItem(STORAGE_KEY);
-	} catch {}
-}
-function vaultExists() {
-	return readEnvelope() !== null;
-}
-function vaultHasRecovery() {
-	return readEnvelope()?.v === 2;
-}
-function isUnlocked() {
-	return dataKey !== null || legacyKey !== null;
-}
-function lockVault() {
-	dataKey = null;
-	legacyKey = null;
-	legacySalt = null;
-	passwordWrap = null;
-	recoveryWrap = null;
-	writeGen += 1;
-}
-function eraseVault() {
-	lockVault();
-	if (typeof window === "undefined") return;
-	try {
-		window.sessionStorage.removeItem(STORAGE_KEY);
-	} catch {}
-}
-async function createVault(username, password, snapshot) {
-	const raw = crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(32));
-	const recoveryCode = formatCode(crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(16)));
-	try {
-		dataKey = await importAes(raw);
-		legacyKey = null;
-		legacySalt = null;
-		passwordWrap = await wrapSecret(raw, password, username);
-		recoveryWrap = await wrapSecret(raw, normalizeCode(recoveryCode), RECOVERY_PERSON);
-		await writeSnapshot(snapshot);
-		return recoveryCode;
-	} finally {
-		raw.fill(0);
-	}
-}
-async function openVault(username, password) {
-	const envelope = readEnvelope();
-	if (!envelope) throw new Error("absent");
-	if (envelope.v === 1) return openLegacy(envelope, username, password);
-	const raw = await unwrapSecret(envelope.password, password, username, envelope);
-	try {
-		dataKey = await importAes(raw);
-		legacyKey = null;
-		legacySalt = null;
-		passwordWrap = envelope.password;
-		recoveryWrap = envelope.recovery;
-		return parseSnapshot(await decryptBytes(envelope.iv, envelope.ct, dataKey));
-	} finally {
-		raw.fill(0);
-	}
-}
-async function recoverVault(code, username, password) {
-	const envelope = readEnvelope();
-	if (!envelope || envelope.v !== 2) throw new Error("absent");
-	const raw = await unwrapSecret(envelope.recovery, normalizeCode(code), RECOVERY_PERSON, envelope);
-	try {
-		dataKey = await importAes(raw);
-		legacyKey = null;
-		legacySalt = null;
-		passwordWrap = await wrapSecret(raw, password, username);
-		recoveryWrap = envelope.recovery;
-		const snapshot = parseSnapshot(await decryptBytes(envelope.iv, envelope.ct, dataKey));
-		await writeSnapshot(snapshot);
-		return snapshot;
-	} finally {
-		raw.fill(0);
-	}
-}
-async function changePassword(username, current, next) {
-	const envelope = readEnvelope();
-	if (!envelope || !isUnlocked()) throw new Error("locked");
-	if (envelope.v === 1) {
-		if (!legacyKey || !legacySalt) throw new Error("locked");
-		const check = await derive(current, username, fromB64(envelope.salt), envelope);
-		await decryptBytes(envelope.iv, envelope.ct, check);
-		const nextSalt = crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(16));
-		legacyKey = await derive(next, username, nextSalt, KDF);
-		legacySalt = nextSalt;
-		await writeSnapshot(parseSnapshot(await decryptBytes(envelope.iv, envelope.ct, check)));
-		return;
-	}
-	if (!dataKey) throw new Error("locked");
-	const raw = await unwrapSecret(envelope.password, current, username, envelope);
-	try {
-		passwordWrap = await wrapSecret(raw, next, username);
-		recoveryWrap = envelope.recovery;
-		await writeSnapshot(parseSnapshot(await decryptBytes(envelope.iv, envelope.ct, dataKey)));
-	} finally {
-		raw.fill(0);
-	}
-}
-async function writeSnapshot(snapshot) {
-	if (dataKey && passwordWrap && recoveryWrap) {
-		const gen = ++writeGen;
-		const iv = crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(12));
-		const encoded = new TextEncoder().encode(JSON.stringify(snapshot));
-		const cipher = new Uint8Array(await crypto.subtle.encrypt({
-			name: "AES-GCM",
-			iv,
-			additionalData: AAD
-		}, dataKey, encoded));
-		if (gen !== writeGen || !dataKey || !passwordWrap || !recoveryWrap) return;
-		const envelope = {
-			v: 2,
-			kdf: "argon2id",
-			m: KDF.m,
-			t: KDF.t,
-			p: KDF.p,
-			iv: toB64(iv),
-			ct: toB64(cipher),
-			password: passwordWrap,
-			recovery: recoveryWrap
-		};
-		window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(envelope));
-		return;
-	}
-	if (!legacyKey || !legacySalt) return;
-	const gen = ++writeGen;
-	const iv = crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(12));
-	const encoded = new TextEncoder().encode(JSON.stringify(snapshot));
-	const cipher = new Uint8Array(await crypto.subtle.encrypt({
-		name: "AES-GCM",
-		iv,
-		additionalData: AAD
-	}, legacyKey, encoded));
-	if (gen !== writeGen || !legacyKey || !legacySalt) return;
-	const envelope = {
-		v: 1,
-		kdf: "argon2id",
-		m: KDF.m,
-		t: KDF.t,
-		p: KDF.p,
-		salt: toB64(legacySalt),
-		iv: toB64(iv),
-		ct: toB64(cipher)
-	};
-	window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(envelope));
-}
-async function openLegacy(envelope, username, password) {
-	if (envelope.m > 65536 || envelope.t > 5 || envelope.p !== 1) throw new Error("params");
-	const nextSalt = fromB64(envelope.salt);
-	const nextKey = await derive(password, username, nextSalt, envelope);
-	const snapshot = parseSnapshot(await decryptBytes(envelope.iv, envelope.ct, nextKey));
-	dataKey = null;
-	passwordWrap = null;
-	recoveryWrap = null;
-	legacyKey = nextKey;
-	legacySalt = nextSalt;
-	return snapshot;
-}
-async function wrapSecret(rawKey, secret, personalization) {
-	const salt = crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(16));
-	const kek = await derive(secret, personalization, salt, KDF);
-	const iv = crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(12));
-	const payload = new Uint8Array(rawKey.byteLength);
-	payload.set(rawKey);
-	const cipher = new Uint8Array(await crypto.subtle.encrypt({
-		name: "AES-GCM",
-		iv,
-		additionalData: WRAP_AAD
-	}, kek, payload));
-	payload.fill(0);
-	return {
-		salt: toB64(salt),
-		iv: toB64(iv),
-		ct: toB64(cipher)
-	};
-}
-async function unwrapSecret(wrap, secret, personalization, cost) {
-	if (cost.m > 65536 || cost.t > 5 || cost.p !== 1) throw new Error("params");
-	const kek = await derive(secret, personalization, fromB64(wrap.salt), cost);
-	const plain = await crypto.subtle.decrypt({
-		name: "AES-GCM",
-		iv: fromB64(wrap.iv),
-		additionalData: WRAP_AAD
-	}, kek, fromB64(wrap.ct));
-	const raw = new Uint8Array(plain);
-	if (raw.length !== 32) throw new Error("key");
-	return raw;
-}
-async function derive(password, personalization, nextSalt, cost) {
-	const raw = await argon2idAsync(password, nextSalt, {
-		t: cost.t,
-		m: cost.m,
-		p: cost.p,
-		dkLen: 32,
-		asyncTick: 50,
-		personalization
-	});
-	try {
-		return await importAes(raw);
-	} finally {
-		raw.fill(0);
-	}
-}
-function importAes(raw) {
-	const copy = new Uint8Array(raw);
-	return crypto.subtle.importKey("raw", copy, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
-}
-async function decryptBytes(iv, ct, nextKey) {
-	const plain = await crypto.subtle.decrypt({
-		name: "AES-GCM",
-		iv: fromB64(iv),
-		additionalData: AAD
-	}, nextKey, fromB64(ct));
-	return new TextDecoder().decode(plain);
-}
-function parseSnapshot(json) {
-	const value = JSON.parse(json);
-	if (!value || !Array.isArray(value.entries) || !Array.isArray(value.decisions)) throw new Error("shape");
-	return value;
-}
-function readEnvelope() {
-	const raw = readRaw();
-	if (!raw || !isEnvelope(raw)) return null;
-	return JSON.parse(raw);
-}
-function readRaw() {
-	if (typeof window === "undefined") return null;
-	return window.sessionStorage.getItem(STORAGE_KEY);
-}
-function isEnvelope(raw) {
-	try {
-		const value = JSON.parse(raw);
-		return (value.v === 1 || value.v === 2) && value.kdf === "argon2id" && typeof value.ct === "string";
-	} catch {
-		return false;
-	}
-}
-function formatCode(bytes) {
-	let bits = 0;
-	let value = 0;
-	let out = "";
-	for (const byte of bytes) {
-		value = value << 8 | byte;
-		bits += 8;
-		while (bits >= 5) {
-			bits -= 5;
-			out += CODE_ALPHABET[value >> bits & 31];
-		}
-	}
-	if (bits) out += CODE_ALPHABET[value << 5 - bits & 31];
-	return out.replace(/(.{4})(?=.)/g, "$1-");
-}
-function normalizeCode(input) {
-	const compact = input.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
-	let out = "";
-	for (const char of compact) {
-		if (!CODE_ALPHABET.includes(char)) throw new Error("code");
-		out += char;
-	}
-	if (!out) throw new Error("code");
-	return out;
-}
-function toB64(bytes) {
-	let binary = "";
-	for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
-	return btoa(binary);
-}
-function fromB64(value) {
-	const binary = atob(value);
-	const bytes = new Uint8Array(binary.length);
-	for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-	return bytes;
-}
 var initialBook = {
 	book: "atelier",
 	month: "2026-12",
 	entries: [],
 	decisions: []
 };
-function snapshotOf(state) {
-	return {
-		book: state.book,
-		month: state.month,
-		entries: state.entries,
-		decisions: state.decisions
-	};
-}
-var useBook = create()((set, get) => ({
+var useBook = create()(persist((set, get) => ({
 	...initialBook,
 	notice: "",
 	setBook: (book) => set({
@@ -585,22 +280,25 @@ var useBook = create()((set, get) => ({
 		set((state) => ({
 			entries: state.entries.filter((entry) => entry.book !== book),
 			decisions: state.decisions.filter((decision) => decision.book !== book),
-			notice: "Livre vidé sur cet onglet."
+			notice: "Livre vidé sur cet appareil."
 		}));
 	},
-	clearNotice: () => set({ notice: "" }),
-	replaceBook: (snapshot) => set({
-		...snapshot,
-		notice: ""
+	clearNotice: () => set({ notice: "" })
+}), {
+	name: "tenue-livre",
+	partialize: (state) => ({
+		book: state.book,
+		month: state.month,
+		entries: state.entries,
+		decisions: state.decisions
 	})
 }));
-useBook.subscribe((state) => {
-	if (!isUnlocked()) return;
-	writeSnapshot(snapshotOf(state));
-});
-var primaryBtn = "inline-flex min-h-11 items-center justify-center bg-ink px-4 text-base text-sheet transition-opacity duration-150 ease-out hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40";
-var quietBtn = "inline-flex min-h-11 items-center justify-center px-1 text-base text-ink underline decoration-line underline-offset-4";
-var fieldClass = "min-h-11 w-full min-w-0 border border-line bg-sheet px-3 text-base text-ink outline-none placeholder:text-faint";
+if (typeof window !== "undefined") try {
+	window.sessionStorage.removeItem("tenue-session");
+} catch {}
+var primaryBtn = "inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-5 text-sm text-sheet transition-opacity duration-150 ease-out hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40";
+var quietBtn = "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm text-ink underline decoration-line underline-offset-4";
+var fieldClass = "min-h-11 w-full min-w-0 rounded-xl border border-line bg-sheet px-3 text-base text-ink outline-none placeholder:text-faint";
 function Field({ id, label, children }) {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "min-w-0",
@@ -656,10 +354,10 @@ function Ledger() {
 	const known = /* @__PURE__ */ new Set([...BOOKS[book].in, ...BOOKS[book].out]);
 	for (const entry of monthEntries) known.add(entry.category);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-		className: "mt-12",
+		className: "mt-10 rounded-2xl bg-sheet px-4 py-5 sm:px-6",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-				className: "text-2xl font-medium tracking-tight",
+				className: "text-xl font-medium tracking-tight",
 				children: "Mouvements"
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
@@ -870,7 +568,7 @@ function EntryForm({ onAdd }) {
 				children: [["out", "Sortie"], ["in", "Entrée"]].map(([value, text]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 					type: "button",
 					"aria-pressed": kind === value,
-					className: kind === value ? "min-h-11 min-w-28 bg-ink px-4 text-sheet" : "min-h-11 min-w-28 border border-line bg-sheet px-4 text-ink",
+					className: kind === value ? "min-h-11 min-w-28 rounded-full bg-ink px-4 text-sm text-sheet" : "min-h-11 min-w-28 rounded-full border border-line bg-paper px-4 text-sm text-ink",
 					onClick: () => chooseKind(value),
 					children: text
 				}, value))
@@ -1468,10 +1166,10 @@ function Reading() {
 	});
 	const monthDecisions = decisions.filter((decision) => decision.book === book && decision.month === month);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
-		className: "mt-16",
+		className: "mt-10 rounded-2xl bg-sheet px-4 py-5 sm:px-6",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-				className: "text-2xl font-medium tracking-tight",
+				className: "text-xl font-medium tracking-tight",
 				children: "Lecture"
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
@@ -1638,277 +1336,9 @@ function Postes({ title, totalLabel, kind, analysis, monthDecisions }) {
 	});
 }
 function TenueApp() {
-	const [phase, setPhase] = (0, import_react.useState)("boot");
-	(0, import_react.useEffect)(() => {
-		scrubPlaintext();
-		setPhase(vaultExists() ? "unlock" : "create");
-	}, []);
-	function closeBook() {
-		lockVault();
-		useBook.setState({
-			...initialBook,
-			notice: ""
-		});
-		setPhase(vaultExists() ? "unlock" : "create");
-	}
-	function abandonBook() {
-		eraseVault();
-		useBook.setState({
-			...initialBook,
-			notice: ""
-		});
-		setPhase("create");
-	}
-	if (phase !== "open") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Gate, {
-		phase,
-		onOpen: () => setPhase("open"),
-		onAbandon: abandonBook
-	});
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Book, { onLock: closeBook });
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Book, {});
 }
-function Gate({ phase, onOpen, onAbandon }) {
-	const nameId = (0, import_react.useId)();
-	const passwordId = (0, import_react.useId)();
-	const confirmId = (0, import_react.useId)();
-	const codeId = (0, import_react.useId)();
-	const [username, setUsername] = (0, import_react.useState)("");
-	const [password, setPassword] = (0, import_react.useState)("");
-	const [confirm, setConfirm] = (0, import_react.useState)("");
-	const [code, setCode] = (0, import_react.useState)("");
-	const [recoveryCode, setRecoveryCode] = (0, import_react.useState)("");
-	const [copied, setCopied] = (0, import_react.useState)(false);
-	const [recovering, setRecovering] = (0, import_react.useState)(false);
-	const [error, setError] = (0, import_react.useState)("");
-	const [busy, setBusy] = (0, import_react.useState)(false);
-	const creating = phase !== "unlock";
-	function resetFields() {
-		setUsername("");
-		setPassword("");
-		setConfirm("");
-		setCode("");
-		setError("");
-	}
-	async function submit(event) {
-		event.preventDefault();
-		if (busy) return;
-		const name = username.trim();
-		const secret = password.trim();
-		if (!name) {
-			setError("Indiquez un nom d'utilisateur.");
-			return;
-		}
-		if (secret.length < 8) {
-			setError("Huit caractères au minimum pour le mot de passe.");
-			return;
-		}
-		if ((creating || recovering) && secret !== confirm.trim()) {
-			setError("Les deux mots de passe diffèrent.");
-			return;
-		}
-		setBusy(true);
-		setError("");
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		try {
-			if (creating) {
-				const nextCode = await createVault(name, secret, initialBook);
-				useBook.setState({
-					...initialBook,
-					notice: ""
-				});
-				resetFields();
-				setRecoveryCode(nextCode);
-			} else if (recovering) {
-				const snapshot = await recoverVault(code, name, secret);
-				useBook.getState().replaceBook(snapshot);
-				resetFields();
-				setRecovering(false);
-				onOpen();
-			} else {
-				const snapshot = await openVault(name, secret);
-				useBook.getState().replaceBook(snapshot);
-				resetFields();
-				onOpen();
-			}
-			setBusy(false);
-		} catch {
-			setError(creating ? "Le livre n'a pas pu être chiffré." : recovering ? "Ce code de secours n'ouvre pas le livre." : "Ce nom ou ce mot de passe n'ouvre pas le livre.");
-			setBusy(false);
-		}
-	}
-	async function copyCode() {
-		try {
-			await navigator.clipboard.writeText(recoveryCode);
-			setCopied(true);
-		} catch {
-			setCopied(false);
-		}
-	}
-	if (recoveryCode) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("main", {
-		className: "min-h-dvh bg-paper px-4 py-8 text-ink sm:px-8 sm:py-12",
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "mx-auto max-w-xl",
-			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
-					className: "text-lg font-medium",
-					children: "Tenue des comptes"
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-					className: "mt-4 max-w-prose",
-					children: "Notez ce code de secours. Il ne sera plus affiché. Il rouvre le livre si le mot de passe est perdu. Il n'est pas enregistré en clair."
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-					className: "mt-8 flex flex-wrap gap-x-3 gap-y-2 font-mono text-lg",
-					children: recoveryCode.split("-").map((group, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: group }, `${group}-${index}`))
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "mt-6 flex flex-wrap gap-x-6 gap-y-2",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						type: "button",
-						className: quietBtn,
-						onClick: () => void copyCode(),
-						children: copied ? "Copié" : "Copier"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						type: "button",
-						className: primaryBtn,
-						onClick: () => {
-							setRecoveryCode("");
-							setCopied(false);
-							onOpen();
-						},
-						children: "C'est noté"
-					})]
-				})
-			]
-		})
-	});
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("main", {
-		className: "min-h-dvh bg-paper px-4 py-8 text-ink sm:px-8 sm:py-12",
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "mx-auto max-w-xl",
-			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
-					className: "text-lg font-medium",
-					children: "Tenue des comptes"
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-					className: "mt-4 max-w-prose",
-					children: phase === "boot" ? "Ouverture…" : recovering ? vaultHasRecovery() ? "Le code de secours rouvre les lignes de cet onglet. Posez ensuite un nouveau mot de passe. Le même code reste valable." : "Ce livre n'a pas de code de secours. Sans le mot de passe, ses lignes sont perdues." : creating ? "Choisissez un nom d'utilisateur et un mot de passe. Un code de secours s'affiche ensuite, une seule fois. Ils ne sont pas enregistrés." : "Ce livre est chiffré dans cet onglet. Le nom et le mot de passe ne sont pas enregistrés ici."
-				}),
-				phase === "boot" || recovering && !vaultHasRecovery() ? recovering ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "mt-8 flex flex-wrap gap-x-6",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						type: "button",
-						className: primaryBtn,
-						onClick: onAbandon,
-						children: "Effacer et recommencer"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						type: "button",
-						className: quietBtn,
-						onClick: () => setRecovering(false),
-						children: "Retour"
-					})]
-				}) : null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-					className: "mt-8 flex max-w-sm flex-col gap-4",
-					onSubmit: submit,
-					children: [
-						recovering ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
-							id: codeId,
-							label: "Code de secours",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-								id: codeId,
-								className: fieldClass,
-								type: "text",
-								autoComplete: "off",
-								autoCapitalize: "none",
-								spellCheck: false,
-								value: code,
-								disabled: busy,
-								onChange: (event) => setCode(event.target.value)
-							})
-						}) : null,
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
-							id: nameId,
-							label: "Nom d'utilisateur",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-								id: nameId,
-								className: fieldClass,
-								type: "text",
-								autoComplete: "username",
-								autoCapitalize: "none",
-								value: username,
-								disabled: busy,
-								onChange: (event) => setUsername(event.target.value)
-							})
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
-							id: passwordId,
-							label: recovering ? "Nouveau mot de passe" : "Mot de passe",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-								id: passwordId,
-								className: fieldClass,
-								type: "password",
-								autoComplete: creating || recovering ? "new-password" : "current-password",
-								value: password,
-								disabled: busy,
-								onChange: (event) => setPassword(event.target.value)
-							})
-						}),
-						creating || recovering ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
-							id: confirmId,
-							label: "Même mot de passe",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-								id: confirmId,
-								className: fieldClass,
-								type: "password",
-								autoComplete: "new-password",
-								value: confirm,
-								disabled: busy,
-								onChange: (event) => setConfirm(event.target.value)
-							})
-						}) : null,
-						error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: error }) : null,
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "submit",
-							className: primaryBtn,
-							disabled: busy,
-							children: busy ? "Chiffrement…" : creating ? "Chiffrer le livre" : recovering ? "Reprendre le livre" : "Ouvrir"
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-sm text-muted",
-							children: creating ? "Une autre personne qui ouvre le lien ne voit pas ce livre. Mot de passe et code perdus: les lignes de cet onglet sont perdues." : recovering ? "Sans le code, le livre de cet onglet ne se rouvre pas." : "Fermer l'onglet efface le livre chiffré."
-						}),
-						creating ? null : recovering ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex flex-wrap gap-x-6",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								className: quietBtn,
-								onClick: () => {
-									setRecovering(false);
-									setError("");
-								},
-								children: "Retour"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								className: quietBtn,
-								onClick: onAbandon,
-								children: "Effacer ce livre"
-							})]
-						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "button",
-							className: quietBtn,
-							onClick: () => {
-								setRecovering(true);
-								setError("");
-							},
-							children: "Mot de passe perdu"
-						})
-					]
-				})
-			]
-		})
-	});
-}
-function Book({ onLock }) {
+function Book() {
 	const book = useBook((state) => state.book);
 	const month = useBook((state) => state.month);
 	const entries = useBook((state) => state.entries);
@@ -1917,17 +1347,6 @@ function Book({ onLock }) {
 	const setMonth = useBook((state) => state.setMonth);
 	const clearBook = useBook((state) => state.clearBook);
 	const [confirmClear, setConfirmClear] = (0, import_react.useState)(false);
-	const [changing, setChanging] = (0, import_react.useState)(false);
-	const nameId = (0, import_react.useId)();
-	const currentId = (0, import_react.useId)();
-	const nextId = (0, import_react.useId)();
-	const confirmId = (0, import_react.useId)();
-	const [username, setUsername] = (0, import_react.useState)("");
-	const [current, setCurrent] = (0, import_react.useState)("");
-	const [next, setNext] = (0, import_react.useState)("");
-	const [confirmNext, setConfirmNext] = (0, import_react.useState)("");
-	const [error, setError] = (0, import_react.useState)("");
-	const [busy, setBusy] = (0, import_react.useState)(false);
 	const analysis = analyze({
 		entries,
 		book,
@@ -1935,207 +1354,123 @@ function Book({ onLock }) {
 		decisions
 	});
 	const hasLines = entries.some((entry) => entry.book === book);
+	const tone = analysis.count === 0 ? "text-ink" : analysis.balanceCents > 0 ? "text-in" : analysis.balanceCents < 0 ? "text-out" : "text-ink";
 	function chooseBook(nextBook) {
 		setConfirmClear(false);
-		setChanging(false);
 		setBook(nextBook);
 	}
-	async function submitPassword(event) {
-		event.preventDefault();
-		if (busy) return;
-		const name = username.trim();
-		const secret = next.trim();
-		if (!name) {
-			setError("Indiquez le nom d'utilisateur.");
-			return;
-		}
-		if (secret.length < 8) {
-			setError("Huit caractères au minimum pour le nouveau mot de passe.");
-			return;
-		}
-		if (secret !== confirmNext.trim()) {
-			setError("Les deux mots de passe diffèrent.");
-			return;
-		}
-		setBusy(true);
-		setError("");
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		try {
-			await changePassword(name, current.trim(), secret);
-			setUsername("");
-			setCurrent("");
-			setNext("");
-			setConfirmNext("");
-			setChanging(false);
-			setBusy(false);
-		} catch {
-			setError("Ce nom ou ce mot de passe n'est pas celui du livre.");
-			setBusy(false);
-		}
-	}
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("main", {
-		className: "min-h-dvh bg-paper px-4 py-8 text-ink sm:px-8 sm:py-12",
+		className: "min-h-dvh bg-paper text-ink",
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "mx-auto max-w-4xl",
+			className: "mx-auto max-w-4xl px-4 py-8 sm:px-8 sm:py-12",
 			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
-						className: "text-lg font-medium",
-						children: "Tenue des comptes"
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-						className: "mt-2 text-muted",
-						children: BOOKS[book].blurb
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "mt-4 flex flex-wrap gap-x-6",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
+					className: "flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs font-medium uppercase tracking-[0.18em] text-muted",
+							children: "Tenue"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+							className: "mt-1 text-2xl font-medium tracking-tight sm:text-3xl",
+							children: "Des comptes"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "mt-2 max-w-md text-sm text-muted",
+							children: BOOKS[book].blurb
+						})
+					] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "flex rounded-full bg-sheet p-1",
 						role: "group",
 						"aria-label": "Livre",
 						children: Object.keys(BOOKS).map((id) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
 							"aria-pressed": book === id,
-							className: book === id ? "min-h-11 border-b-2 border-ink text-ink" : "min-h-11 border-b-2 border-transparent text-muted",
+							className: book === id ? "min-h-10 rounded-full bg-ink px-5 text-sm text-sheet" : "min-h-10 rounded-full px-5 text-sm text-muted",
 							onClick: () => chooseBook(id),
 							children: BOOKS[id].label
 						}, id))
-					})
-				] }),
+					})]
+				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "mt-10 flex items-baseline justify-between gap-3",
+					className: "mt-8 flex items-center justify-between rounded-2xl bg-sheet px-2 py-1 sm:px-4",
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
-							className: "min-h-11 shrink-0 text-muted",
+							className: "min-h-11 rounded-full px-3 text-sm text-muted",
 							onClick: () => setMonth(shiftMonth(month, -1)),
 							children: capitalize(monthLabel(shiftMonth(month, -1)).split(" ")[0])
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "min-w-0 text-center text-lg font-medium",
+							className: "min-w-0 text-center text-base font-medium sm:text-lg",
 							children: capitalize(monthLabel(month))
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
-							className: "min-h-11 shrink-0 text-muted",
+							className: "min-h-11 rounded-full px-3 text-sm text-muted",
 							onClick: () => setMonth(shiftMonth(month, 1)),
 							children: capitalize(monthLabel(shiftMonth(month, 1)).split(" ")[0])
 						})
 					]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "mt-8",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+					className: "mt-6 grid gap-3 sm:grid-cols-3",
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-lg",
-							children: analysis.headline
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
+							className: "rounded-2xl bg-sheet px-5 py-4",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-xs uppercase tracking-[0.14em] text-muted",
+								children: "Entrées"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-2 font-mono text-xl tabular-nums text-in",
+								children: formatCents(analysis.inCents)
+							})]
 						}),
-						analysis.count > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "mt-2 font-medium text-hero tabular-nums",
-							children: formatCents(Math.abs(analysis.balanceCents))
-						}) : null,
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "mt-4 max-w-prose",
-							children: analysis.support
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
+							className: "rounded-2xl bg-sheet px-5 py-4",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-xs uppercase tracking-[0.14em] text-muted",
+								children: "Sorties"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-2 font-mono text-xl tabular-nums text-out",
+								children: formatCents(analysis.outCents)
+							})]
 						}),
-						analysis.comparison ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "mt-2 max-w-prose text-muted",
-							children: analysis.comparison
-						}) : null
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
+							className: "rounded-2xl bg-sheet px-5 py-4",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-xs uppercase tracking-[0.14em] text-muted",
+								children: "Solde"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: `mt-2 font-mono text-xl tabular-nums ${tone}`,
+								children: formatCents(analysis.balanceCents, { sign: true })
+							})]
+						})
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+					className: "mt-5 max-w-prose text-sm leading-relaxed text-muted",
+					children: [
+						analysis.headline,
+						" ",
+						analysis.support,
+						analysis.comparison ? ` ${analysis.comparison}` : ""
 					]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Ledger, {}, `ledger-${book}`),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Reading, {}, `reading-${book}`),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("footer", {
-					className: "mt-16 max-w-prose border-t border-line pt-6",
+					className: "mt-16 border-t border-line pt-6",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-						className: "text-sm text-muted",
-						children: hasLines ? "Ces lignes sont chiffrées dans cet onglet. Fermer l'onglet les efface. Une autre personne qui ouvre le lien part d'un livre vide." : "Ce livre est vide et chiffré dans cet onglet. Il disparaît quand vous le fermez. Rien n'est envoyé."
-					}), changing ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-						className: "mt-4 flex max-w-sm flex-col gap-4",
-						onSubmit: submitPassword,
+						className: "max-w-prose text-sm text-muted",
+						children: hasLines ? "Ces lignes restent dans ce navigateur. Une autre personne qui ouvre le lien part d'un livre vide. Rien n'est envoyé." : "Ce livre est vide. Les lignes que vous ajoutez restent dans ce navigateur. Une autre personne qui ouvre le lien ne les voit pas."
+					}), confirmClear ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mt-4 flex flex-wrap items-center gap-x-6 gap-y-2",
 						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
-								id: nameId,
-								label: "Nom d'utilisateur",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									id: nameId,
-									className: fieldClass,
-									type: "text",
-									autoComplete: "username",
-									autoCapitalize: "none",
-									value: username,
-									disabled: busy,
-									onChange: (event) => setUsername(event.target.value)
-								})
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
-								id: currentId,
-								label: "Mot de passe actuel",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									id: currentId,
-									className: fieldClass,
-									type: "password",
-									autoComplete: "current-password",
-									value: current,
-									disabled: busy,
-									onChange: (event) => setCurrent(event.target.value)
-								})
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
-								id: nextId,
-								label: "Nouveau mot de passe",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									id: nextId,
-									className: fieldClass,
-									type: "password",
-									autoComplete: "new-password",
-									value: next,
-									disabled: busy,
-									onChange: (event) => setNext(event.target.value)
-								})
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Field, {
-								id: confirmId,
-								label: "Même mot de passe",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									id: confirmId,
-									className: fieldClass,
-									type: "password",
-									autoComplete: "new-password",
-									value: confirmNext,
-									disabled: busy,
-									onChange: (event) => setConfirmNext(event.target.value)
-								})
-							}),
-							error ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: error }) : null,
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "text-sm text-muted",
-								children: vaultHasRecovery() ? "Le code de secours noté à la création reste valable." : "Ce livre n'a pas de code de secours."
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex flex-wrap gap-x-6",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									type: "submit",
-									className: primaryBtn,
-									disabled: busy,
-									children: busy ? "Chiffrement…" : "Enregistrer"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									type: "button",
-									className: quietBtn,
-									onClick: () => {
-										setChanging(false);
-										setError("");
-									},
-									children: "Annuler"
-								})]
-							})
-						]
-					}) : confirmClear ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "mt-3 flex flex-wrap items-center gap-x-6 gap-y-2",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Effacer les lignes de ce livre dans cet onglet ?" }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Effacer les lignes de ce livre sur cet appareil ?" }),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								type: "button",
-								className: primaryBtn,
+								className: "inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-5 text-sm text-sheet",
 								onClick: () => {
 									clearBook();
 									setConfirmClear(false);
@@ -2149,28 +1484,11 @@ function Book({ onLock }) {
 								children: "Annuler"
 							})
 						]
-					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "mt-2 flex flex-wrap gap-x-6",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								className: quietBtn,
-								onClick: () => setConfirmClear(true),
-								children: "Vider ce livre"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								className: quietBtn,
-								onClick: () => setChanging(true),
-								children: "Changer le mot de passe"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								className: quietBtn,
-								onClick: onLock,
-								children: "Fermer le livre"
-							})
-						]
+					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						className: `${quietBtn} mt-3`,
+						onClick: () => setConfirmClear(true),
+						children: "Vider ce livre"
 					})]
 				})
 			]

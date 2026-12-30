@@ -21,8 +21,8 @@ export function Reading() {
   )
 
   return (
-    <section className="mt-16">
-      <h2 className="text-2xl font-medium tracking-tight">Lecture</h2>
+    <section className="mt-10 rounded-2xl bg-sheet px-4 py-5 sm:px-6">
+      <h2 className="text-xl font-medium tracking-tight">Lecture</h2>
       <p className="mt-3 max-w-prose text-muted">
         Les propositions comparent ce mois au précédent, sur toutes les lignes du livre actif.
         Un filtre dans la liste ne change pas ces totaux.

@@ -65,8 +65,8 @@ export function Ledger() {
   for (const entry of monthEntries) known.add(entry.category)
 
   return (
-    <section className="mt-12">
-      <h2 className="text-2xl font-medium tracking-tight">Mouvements</h2>
+    <section className="mt-10 rounded-2xl bg-sheet px-4 py-5 sm:px-6">
+      <h2 className="text-xl font-medium tracking-tight">Mouvements</h2>
       <p role="status" aria-live="polite" className="mt-3 min-h-6 text-sm text-muted">
         {notice}
       </p>
@@ -282,8 +282,8 @@ function EntryForm({ onAdd }: { onAdd: (draft: Omit<Entry, "id" | "book">) => vo
               aria-pressed={kind === value}
               className={
                 kind === value
-                  ? "min-h-11 min-w-28 bg-ink px-4 text-sheet"
-                  : "min-h-11 min-w-28 border border-line bg-sheet px-4 text-ink"
+                  ? "min-h-11 min-w-28 rounded-full bg-ink px-4 text-sm text-sheet"
+                  : "min-h-11 min-w-28 rounded-full border border-line bg-paper px-4 text-sm text-ink"
               }
               onClick={() => chooseKind(value)}
             >
