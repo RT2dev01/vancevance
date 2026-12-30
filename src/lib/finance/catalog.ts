@@ -5,15 +5,13 @@ export const BOOKS: Record<
   {
     label: string
     blurb: string
-    sampleNote: string
     in: string[]
     out: string[]
   }
 > = {
   foyer: {
     label: "Foyer",
-    blurb: "Comptes du foyer.",
-    sampleNote: "Exemple, pas votre comptabilité. Foyer Léman, novembre et décembre 2026.",
+    blurb: "Comptes du foyer. Visibles seulement dans cet onglet.",
     in: ["Salaire", "Activité", "Aides", "Autres entrées"],
     out: [
       "Logement",
@@ -29,9 +27,7 @@ export const BOOKS: Record<
   },
   atelier: {
     label: "Entreprise",
-    blurb: "Comptes de la petite entreprise.",
-    sampleNote:
-      "Exemple, pas votre comptabilité. Menuiserie Clarin, novembre et décembre 2026.",
+    blurb: "Comptes de la petite entreprise. Visibles seulement dans cet onglet.",
     in: ["Prestations", "Ventes", "Aides", "Autres entrées"],
     out: [
       "Loyer",
