@@ -9,6 +9,27 @@ export type Entry = {
   category: string
   kind: Kind
   cents: number
+  recurringId?: string
+}
+
+export type Budget = {
+  id: string
+  book: BookId
+  category: string
+  targetCents: number
+}
+
+export type Recurring = {
+  id: string
+  book: BookId
+  label: string
+  category: string
+  kind: Kind
+  cents: number
+  dayOfMonth: number
+  startMonth: string
+  endMonth?: string
+  active: boolean
 }
 
 export type Decision = {
@@ -25,6 +46,8 @@ export type BookSnapshot = {
   month: string
   entries: Entry[]
   decisions: Decision[]
+  budgets: Budget[]
+  recurrings: Recurring[]
 }
 
 export type Evidence = {

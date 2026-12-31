@@ -1,6 +1,6 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import type { BookId, BookSnapshot, Decision, Entry } from "./types.ts"
+import type { BookId, BookSnapshot, Budget, Decision, Entry, Recurring } from "./types.ts"
 
 type Draft = Omit<Entry, "id" | "book">
 
@@ -15,6 +15,12 @@ type Store = BookSnapshot & {
   forget: (category: string, direction: "up" | "down") => void
   clearBook: () => void
   clearNotice: () => void
+  setBudget: (category: string, targetCents: number) => void
+  removeBudget: (category: string) => void
+  addRecurring: (input: Omit<Recurring, "id" | "book" | "active">) => string
+  updateRecurring: (id: string, patch: Partial<Omit<Recurring, "id" | "book">>) => void
+  removeRecurring: (id: string) => void
+  generateRecurringEntries: () => void
 }
 
 export const initialBook: BookSnapshot = {
@@ -22,9 +28,30 @@ export const initialBook: BookSnapshot = {
   month: "2026-12",
   entries: [],
   decisions: [],
+  budgets: [],
+  recurrings: [],
 }
 
 const STORAGE_KEY = "tenue-livre"
+
+function monthAdd(month: string, delta: number): string {
+  const [y, m] = month.split("-").map(Number)
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1))
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`
+}
+
+function isMonthInRange(month: string, start: string, end?: string): boolean {
+  if (month < start) return false
+  if (end && month > end) return false
+  return true
+}
+
+function dateForMonth(month: string, day: number): string {
+  const [y, m] = month.split("-").map(Number)
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  const safe = Math.min(Math.max(1, day), last)
+  return `${month}-${String(safe).padStart(2, "0")}`
+}
 
 export const useBook = create<Store>()(
   persist(
@@ -105,10 +132,100 @@ export const useBook = create<Store>()(
         set((state) => ({
           entries: state.entries.filter((entry) => entry.book !== book),
           decisions: state.decisions.filter((decision) => decision.book !== book),
+          budgets: state.budgets.filter((b) => b.book !== book),
+          recurrings: state.recurrings.filter((r) => r.book !== book),
           notice: "Livre vidé sur cet appareil.",
         }))
       },
       clearNotice: () => set({ notice: "" }),
+
+      setBudget: (category, targetCents) => {
+        const book = get().book
+        set((state) => {
+          const existing = state.budgets.find((b) => b.book === book && b.category === category)
+          const next = existing
+            ? state.budgets.map((b) =>
+                b.book === book && b.category === category ? { ...b, targetCents } : b,
+              )
+            : [
+                ...state.budgets,
+                { id: crypto.randomUUID(), book, category, targetCents },
+              ]
+          return { budgets: next, notice: `Budget défini pour ${category}.` }
+        })
+      },
+
+      removeBudget: (category) => {
+        const book = get().book
+        set((state) => ({
+          budgets: state.budgets.filter((b) => !(b.book === book && b.category === category)),
+          notice: `Budget retiré pour ${category}.`,
+        }))
+      },
+
+      addRecurring: (input) => {
+        const book = get().book
+        const rec: Recurring = { ...input, id: crypto.randomUUID(), book, active: true }
+        set((state) => ({ recurrings: [...state.recurrings, rec] }))
+        get().generateRecurringEntries()
+        set({ notice: `Ordre permanent créé: ${input.label}.` })
+        return rec.id
+      },
+
+      updateRecurring: (id, patch) => {
+        set((state) => ({
+          recurrings: state.recurrings.map((r) => (r.id === id ? { ...r, ...patch } : r)),
+        }))
+        get().generateRecurringEntries()
+        set({ notice: "Ordre permanent mis à jour." })
+      },
+
+      removeRecurring: (id) => {
+        set((state) => ({
+          recurrings: state.recurrings.filter((r) => r.id !== id),
+          entries: state.entries.filter((e) => e.recurringId !== id),
+          notice: "Ordre permanent supprimé (lignes générées retirées).",
+        }))
+      },
+
+      generateRecurringEntries: () => {
+        const { recurrings, entries, book } = get()
+        const active = recurrings.filter((r) => r.book === book && r.active)
+        const existingKeys = new Set(
+          entries
+            .filter((e) => e.recurringId)
+            .map((e) => `${e.recurringId}:${e.date.slice(0, 7)}`),
+        )
+
+        const toAdd: Entry[] = []
+        const horizon = 18
+
+        for (const rec of active) {
+          let month = rec.startMonth
+          for (let i = 0; i < horizon; i++) {
+            if (!isMonthInRange(month, rec.startMonth, rec.endMonth)) break
+            const key = `${rec.id}:${month}`
+            if (!existingKeys.has(key)) {
+              toAdd.push({
+                id: crypto.randomUUID(),
+                book: rec.book,
+                date: dateForMonth(month, rec.dayOfMonth),
+                label: rec.label,
+                category: rec.category,
+                kind: rec.kind,
+                cents: rec.cents,
+                recurringId: rec.id,
+              })
+            }
+            month = monthAdd(month, 1)
+            if (rec.endMonth && month > rec.endMonth) break
+          }
+        }
+
+        if (toAdd.length > 0) {
+          set((state) => ({ entries: [...toAdd, ...state.entries] }))
+        }
+      },
     }),
     {
       name: STORAGE_KEY,
@@ -117,6 +234,8 @@ export const useBook = create<Store>()(
         month: state.month,
         entries: state.entries,
         decisions: state.decisions,
+        budgets: state.budgets ?? [],
+        recurrings: state.recurrings ?? [],
       }),
     },
   ),
