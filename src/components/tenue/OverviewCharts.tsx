@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { memo, useEffect, useMemo, useState } from "react"
 import {
   Bar,
   BarChart,
@@ -34,12 +34,40 @@ type Props = {
   analysis: Analysis
 }
 
-export function OverviewCharts({ analysis }: Props) {
+const formatTooltip = (value: number) => formatCents(value)
+
+function OverviewChartsInner({ analysis }: Props) {
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  const comparisonData = useMemo(
+    () => [
+      { name: "Entrées", value: analysis.inCents, fill: IN_COLOR },
+      { name: "Sorties", value: analysis.outCents, fill: OUT_COLOR },
+    ],
+    [analysis.inCents, analysis.outCents],
+  )
+
+  const outPostes = useMemo(
+    () =>
+      analysis.postes
+        .filter((p) => p.kind === "out" && p.cents > 0)
+        .sort((a, b) => b.cents - a.cents)
+        .slice(0, 6),
+    [analysis.postes],
+  )
+
+  const inPostes = useMemo(
+    () =>
+      analysis.postes
+        .filter((p) => p.kind === "in" && p.cents > 0)
+        .sort((a, b) => b.cents - a.cents)
+        .slice(0, 6),
+    [analysis.postes],
+  )
 
   if (analysis.count === 0) {
     return null
@@ -54,23 +82,6 @@ export function OverviewCharts({ analysis }: Props) {
     )
   }
 
-  const comparisonData = [
-    { name: "Entrées", value: analysis.inCents, fill: IN_COLOR },
-    { name: "Sorties", value: analysis.outCents, fill: OUT_COLOR },
-  ]
-
-  const outPostes = analysis.postes
-    .filter((p) => p.kind === "out" && p.cents > 0)
-    .sort((a, b) => b.cents - a.cents)
-    .slice(0, 6)
-
-  const inPostes = analysis.postes
-    .filter((p) => p.kind === "in" && p.cents > 0)
-    .sort((a, b) => b.cents - a.cents)
-    .slice(0, 6)
-
-  const formatTooltip = (value: number) => formatCents(value)
-
   return (
     <section className="mt-6 rounded-2xl bg-sheet px-4 py-4">
       <h2 className="text-lg font-medium tracking-tight">Aperçu</h2>
@@ -79,7 +90,7 @@ export function OverviewCharts({ analysis }: Props) {
       </p>
 
       <div className="mt-4 h-40">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" debounce={50}>
           <BarChart data={comparisonData} margin={{ top: 4, right: 4, left: -8, bottom: 0 }}>
             <XAxis dataKey="name" stroke="#4a453e" fontSize={11} />
             <YAxis
@@ -89,7 +100,7 @@ export function OverviewCharts({ analysis }: Props) {
               tickFormatter={(v) => formatCents(v as number).replace(" CHF", "")}
             />
             <Tooltip formatter={(value) => formatTooltip(value as number)} />
-            <Bar dataKey="value" radius={[4, 4, 0, 0]}>
+            <Bar dataKey="value" radius={[4, 4, 0, 0]} isAnimationActive={false}>
               {comparisonData.map((entry) => (
                 <Cell key={entry.name} fill={entry.fill} />
               ))}
@@ -104,7 +115,7 @@ export function OverviewCharts({ analysis }: Props) {
             <div>
               <h3 className="mb-1 text-xs font-medium text-muted">Sorties par poste</h3>
               <div className="h-40">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" debounce={50}>
                   <PieChart>
                     <Pie
                       data={outPostes}
@@ -115,6 +126,7 @@ export function OverviewCharts({ analysis }: Props) {
                       outerRadius={52}
                       innerRadius={22}
                       paddingAngle={2}
+                      isAnimationActive={false}
                     >
                       {outPostes.map((_, index) => (
                         <Cell key={index} fill={PIE_COLORS[(index + 5) % PIE_COLORS.length]} />
@@ -132,7 +144,7 @@ export function OverviewCharts({ analysis }: Props) {
             <div>
               <h3 className="mb-1 text-xs font-medium text-muted">Entrées par poste</h3>
               <div className="h-40">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" debounce={50}>
                   <PieChart>
                     <Pie
                       data={inPostes}
@@ -143,6 +155,7 @@ export function OverviewCharts({ analysis }: Props) {
                       outerRadius={52}
                       innerRadius={22}
                       paddingAngle={2}
+                      isAnimationActive={false}
                     >
                       {inPostes.map((_, index) => (
                         <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
@@ -160,3 +173,5 @@ export function OverviewCharts({ analysis }: Props) {
     </section>
   )
 }
+
+export const OverviewCharts = memo(OverviewChartsInner)
