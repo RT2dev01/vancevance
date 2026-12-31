@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import {
   Bar,
   BarChart,
@@ -34,8 +35,23 @@ type Props = {
 }
 
 export function OverviewCharts({ analysis }: Props) {
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
   if (analysis.count === 0) {
     return null
+  }
+
+  if (!mounted) {
+    return (
+      <section className="mt-8 rounded-2xl bg-sheet px-4 py-5 sm:px-6">
+        <h2 className="text-xl font-medium tracking-tight">Aperçu</h2>
+        <div className="mt-6 h-64 animate-pulse rounded-xl bg-line/40" />
+      </section>
+    )
   }
 
   const comparisonData = [
