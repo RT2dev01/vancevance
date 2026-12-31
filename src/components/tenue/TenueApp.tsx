@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Ledger } from "@/components/tenue/Ledger"
+import { OverviewCharts } from "@/components/tenue/OverviewCharts"
 import { Reading } from "@/components/tenue/Reading"
 import { quietBtn } from "@/components/tenue/controls"
 import { BOOKS } from "@/lib/finance/catalog"
@@ -108,6 +109,8 @@ function Book() {
             </p>
           </article>
         </section>
+
+        <OverviewCharts analysis={analysis} />
 
         <p className="mt-5 max-w-prose text-sm leading-relaxed text-muted">
           {analysis.headline} {analysis.support}

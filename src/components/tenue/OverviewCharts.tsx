@@ -1,0 +1,143 @@
+import {
+  Bar,
+  BarChart,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts"
+import { formatCents } from "@/lib/finance/money"
+import type { Analysis } from "@/lib/finance/types"
+
+const IN_COLOR = "#145232"
+const OUT_COLOR = "#7a2f26"
+
+const PIE_COLORS = [
+  "#145232",
+  "#1e6b45",
+  "#2a8558",
+  "#3a9f6b",
+  "#4ab97e",
+  "#7a2f26",
+  "#9a3f36",
+  "#ba4f46",
+  "#da5f56",
+  "#ea6f66",
+]
+
+type Props = {
+  analysis: Analysis
+}
+
+export function OverviewCharts({ analysis }: Props) {
+  if (analysis.count === 0) {
+    return null
+  }
+
+  const comparisonData = [
+    { name: "Entrées", value: analysis.inCents, fill: IN_COLOR },
+    { name: "Sorties", value: analysis.outCents, fill: OUT_COLOR },
+  ]
+
+  const outPostes = analysis.postes
+    .filter((p) => p.kind === "out" && p.cents > 0)
+    .sort((a, b) => b.cents - a.cents)
+    .slice(0, 8)
+
+  const inPostes = analysis.postes
+    .filter((p) => p.kind === "in" && p.cents > 0)
+    .sort((a, b) => b.cents - a.cents)
+    .slice(0, 8)
+
+  const formatTooltip = (value: number) => formatCents(value)
+
+  return (
+    <section className="mt-8 rounded-2xl bg-sheet px-4 py-5 sm:px-6">
+      <h2 className="text-xl font-medium tracking-tight">Aperçu</h2>
+      <p className="mt-1 text-sm text-muted">
+        Visualisation des entrées et sorties du mois.
+      </p>
+
+      <div className="mt-6 h-64">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={comparisonData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+            <XAxis dataKey="name" stroke="#4a453e" fontSize={12} />
+            <YAxis
+              stroke="#4a453e"
+              fontSize={12}
+              tickFormatter={(v) => formatCents(v as number).replace(" CHF", "")}
+            />
+            <Tooltip formatter={(value) => formatTooltip(value as number)} />
+            <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+              {comparisonData.map((entry) => (
+                <Cell key={entry.name} fill={entry.fill} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className="mt-8 grid gap-8 sm:grid-cols-2">
+        {outPostes.length > 0 && (
+          <div>
+            <h3 className="mb-2 text-sm font-medium text-muted">Sorties par poste</h3>
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={outPostes}
+                    dataKey="cents"
+                    nameKey="category"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={70}
+                    innerRadius={28}
+                    paddingAngle={2}
+                  >
+                    {outPostes.map((_, index) => (
+                      <Cell key={index} fill={PIE_COLORS[(index + 5) % PIE_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(value) => formatTooltip(value as number)} />
+                  <Legend wrapperStyle={{ fontSize: "12px" }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
+
+        {inPostes.length > 0 && (
+          <div>
+            <h3 className="mb-2 text-sm font-medium text-muted">Entrées par poste</h3>
+            <div className="h-56">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={inPostes}
+                    dataKey="cents"
+                    nameKey="category"
+                    cx="50%"
+                    cy="50%"
+                    outerRadius={70}
+                    innerRadius={28}
+                    paddingAngle={2}
+                  >
+                    {inPostes.map((_, index) => (
+                      <Cell key={index} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(value) => formatTooltip(value as number)} />
+                  <Legend wrapperStyle={{ fontSize: "12px" }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
