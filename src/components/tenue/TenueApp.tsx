@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { BudgetsAndRecurring } from "@/components/tenue/BudgetsAndRecurring"
 import { Ledger } from "@/components/tenue/Ledger"
 import { OverviewCharts } from "@/components/tenue/OverviewCharts"
 import { Reading } from "@/components/tenue/Reading"
@@ -22,8 +23,13 @@ function Book() {
   const setBook = useBook((state) => state.setBook)
   const setMonth = useBook((state) => state.setMonth)
   const clearBook = useBook((state) => state.clearBook)
+  const generateRecurringEntries = useBook((state) => state.generateRecurringEntries)
 
   const [confirmClear, setConfirmClear] = useState(false)
+
+  useEffect(() => {
+    generateRecurringEntries()
+  }, [generateRecurringEntries, book])
 
   const analysis = analyze({ entries, book, month, decisions })
   const hasLines = entries.some((entry) => entry.book === book)
@@ -118,6 +124,7 @@ function Book() {
         </p>
 
         <Ledger key={`ledger-${book}`} />
+        <BudgetsAndRecurring key={`bar-${book}`} />
         <Reading key={`reading-${book}`} />
 
         <footer className="mt-16 border-t border-line pt-6">

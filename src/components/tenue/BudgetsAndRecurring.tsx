@@ -185,7 +185,12 @@ function RecurringForm({
   return (
     <form onSubmit={onSubmit} className="mt-4 space-y-3">
       <div className="flex gap-2">
-        {(["out", "Sortie"], ["in", "Entrée"] as const).map(([k, text]) => (
+        {(
+          [
+            ["out", "Sortie"],
+            ["in", "Entrée"],
+          ] as const
+        ).map(([k, text]) => (
           <button
             key={k}
             type="button"
