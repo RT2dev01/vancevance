@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { BudgetProgress } from "@/components/tenue/BudgetProgress"
 import { analyze } from "@/lib/finance/analyze"
 import { inMonth, formatDay } from "@/lib/finance/dates"
 import { formatCents, formatPercent } from "@/lib/finance/money"
@@ -32,6 +33,7 @@ export function Reading() {
         <p className="mt-6 max-w-prose">Rien à comparer tant que le mois est vide.</p>
       ) : (
         <>
+          <BudgetProgress analysis={analysis} />
           <Postes
             title="Entrées"
             totalLabel="Total des entrées"

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { BudgetProgress } from "@/components/tenue/BudgetProgress"
 import { BudgetsAndRecurring } from "@/components/tenue/BudgetsAndRecurring"
 import { Ledger } from "@/components/tenue/Ledger"
 import { OverviewCharts } from "@/components/tenue/OverviewCharts"
@@ -117,6 +118,7 @@ function Book() {
         </section>
 
         <OverviewCharts analysis={analysis} />
+        <BudgetProgress analysis={analysis} />
 
         <p className="mt-5 max-w-prose text-sm leading-relaxed text-muted">
           {analysis.headline} {analysis.support}
