@@ -53,6 +53,17 @@ function dateForMonth(month: string, day: number): string {
   return `${month}-${String(safe).padStart(2, "0")}`
 }
 
+function ensureArrays(state: Partial<BookSnapshot>): BookSnapshot {
+  return {
+    book: state.book ?? initialBook.book,
+    month: state.month ?? initialBook.month,
+    entries: state.entries ?? [],
+    decisions: state.decisions ?? [],
+    budgets: state.budgets ?? [],
+    recurrings: state.recurrings ?? [],
+  }
+}
+
 export const useBook = create<Store>()(
   persist(
     (set, get) => ({
@@ -132,8 +143,8 @@ export const useBook = create<Store>()(
         set((state) => ({
           entries: state.entries.filter((entry) => entry.book !== book),
           decisions: state.decisions.filter((decision) => decision.book !== book),
-          budgets: state.budgets.filter((b) => b.book !== book),
-          recurrings: state.recurrings.filter((r) => r.book !== book),
+          budgets: (state.budgets ?? []).filter((b) => b.book !== book),
+          recurrings: (state.recurrings ?? []).filter((r) => r.book !== book),
           notice: "Livre vidé sur cet appareil.",
         }))
       },
@@ -142,13 +153,14 @@ export const useBook = create<Store>()(
       setBudget: (category, targetCents) => {
         const book = get().book
         set((state) => {
-          const existing = state.budgets.find((b) => b.book === book && b.category === category)
+          const budgets = state.budgets ?? []
+          const existing = budgets.find((b) => b.book === book && b.category === category)
           const next = existing
-            ? state.budgets.map((b) =>
+            ? budgets.map((b) =>
                 b.book === book && b.category === category ? { ...b, targetCents } : b,
               )
             : [
-                ...state.budgets,
+                ...budgets,
                 { id: crypto.randomUUID(), book, category, targetCents },
               ]
           return { budgets: next, notice: `Budget défini pour ${category}.` }
@@ -158,7 +170,7 @@ export const useBook = create<Store>()(
       removeBudget: (category) => {
         const book = get().book
         set((state) => ({
-          budgets: state.budgets.filter((b) => !(b.book === book && b.category === category)),
+          budgets: (state.budgets ?? []).filter((b) => !(b.book === book && b.category === category)),
           notice: `Budget retiré pour ${category}.`,
         }))
       },
@@ -166,7 +178,9 @@ export const useBook = create<Store>()(
       addRecurring: (input) => {
         const book = get().book
         const rec: Recurring = { ...input, id: crypto.randomUUID(), book, active: true }
-        set((state) => ({ recurrings: [...state.recurrings, rec] }))
+        set((state) => ({
+          recurrings: [...(state.recurrings ?? []), rec],
+        }))
         get().generateRecurringEntries()
         set({ notice: `Ordre permanent créé: ${input.label}.` })
         return rec.id
@@ -174,7 +188,7 @@ export const useBook = create<Store>()(
 
       updateRecurring: (id, patch) => {
         set((state) => ({
-          recurrings: state.recurrings.map((r) => (r.id === id ? { ...r, ...patch } : r)),
+          recurrings: (state.recurrings ?? []).map((r) => (r.id === id ? { ...r, ...patch } : r)),
         }))
         get().generateRecurringEntries()
         set({ notice: "Ordre permanent mis à jour." })
@@ -182,14 +196,17 @@ export const useBook = create<Store>()(
 
       removeRecurring: (id) => {
         set((state) => ({
-          recurrings: state.recurrings.filter((r) => r.id !== id),
+          recurrings: (state.recurrings ?? []).filter((r) => r.id !== id),
           entries: state.entries.filter((e) => e.recurringId !== id),
           notice: "Ordre permanent supprimé (lignes générées retirées).",
         }))
       },
 
       generateRecurringEntries: () => {
-        const { recurrings, entries, book } = get()
+        const state = get()
+        const recurrings = state.recurrings ?? []
+        const entries = state.entries ?? []
+        const book = state.book
         const active = recurrings.filter((r) => r.book === book && r.active)
         const existingKeys = new Set(
           entries
@@ -223,7 +240,7 @@ export const useBook = create<Store>()(
         }
 
         if (toAdd.length > 0) {
-          set((state) => ({ entries: [...toAdd, ...state.entries] }))
+          set((s) => ({ entries: [...toAdd, ...(s.entries ?? [])] }))
         }
       },
     }),
@@ -237,6 +254,12 @@ export const useBook = create<Store>()(
         budgets: state.budgets ?? [],
         recurrings: state.recurrings ?? [],
       }),
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          const fixed = ensureArrays(state)
+          Object.assign(state, fixed)
+        }
+      },
     },
   ),
 )

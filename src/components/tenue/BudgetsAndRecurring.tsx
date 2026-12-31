@@ -7,8 +7,8 @@ import { Field, fieldClass, primaryBtn, quietBtn } from "@/components/tenue/cont
 
 export function BudgetsAndRecurring() {
   const book = useBook((s) => s.book)
-  const budgets = useBook((s) => s.budgets.filter((b) => b.book === book))
-  const recurrings = useBook((s) => s.recurrings.filter((r) => r.book === book))
+  const budgets = useBook((s) => (s.budgets ?? []).filter((b) => b.book === book))
+  const recurrings = useBook((s) => (s.recurrings ?? []).filter((r) => r.book === book))
   const setBudget = useBook((s) => s.setBudget)
   const removeBudget = useBook((s) => s.removeBudget)
   const addRecurring = useBook((s) => s.addRecurring)
@@ -95,13 +95,22 @@ function BudgetForm({
   const id = useId()
   const [category, setCategory] = useState(categories[0] ?? "")
   const [amount, setAmount] = useState("")
+  const [error, setError] = useState("")
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     const cents = parseCents(amount)
-    if (cents === null || !category) return
+    if (!category) {
+      setError("Choisissez un poste.")
+      return
+    }
+    if (cents === null) {
+      setError("Indiquez un montant supérieur à zéro.")
+      return
+    }
     onSave(category, cents)
     setAmount("")
+    setError("")
   }
 
   return (
@@ -133,6 +142,7 @@ function BudgetForm({
       <button type="submit" className={primaryBtn}>
         Définir
       </button>
+      {error ? <p className="text-sm text-out">{error}</p> : null}
     </form>
   )
 }
@@ -161,6 +171,7 @@ function RecurringForm({
   const [start, setStart] = useState(() => new Date().toISOString().slice(0, 7))
   const [end, setEnd] = useState("")
   const [hasEnd, setHasEnd] = useState(false)
+  const [error, setError] = useState("")
 
   const opts = kind === "in" ? categories.in : categories.out
 
@@ -168,7 +179,18 @@ function RecurringForm({
     e.preventDefault()
     const cents = parseCents(amount)
     const dayNum = Math.min(28, Math.max(1, Number(day) || 1))
-    if (!label.trim() || cents === null || !category || !start) return
+    if (!label.trim()) {
+      setError("Indiquez un libellé.")
+      return
+    }
+    if (cents === null) {
+      setError("Indiquez un montant supérieur à zéro.")
+      return
+    }
+    if (!category || !start) {
+      setError("Choisissez un poste et un mois de début.")
+      return
+    }
     onAdd({
       label: label.trim(),
       category,
@@ -180,6 +202,7 @@ function RecurringForm({
     })
     setLabel("")
     setAmount("")
+    setError("")
   }
 
   return (
@@ -263,9 +286,12 @@ function RecurringForm({
           </div>
         </Field>
       </div>
-      <button type="submit" className={primaryBtn}>
-        Créer l'ordre permanent
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" className={primaryBtn}>
+          Créer l'ordre permanent
+        </button>
+        {error ? <p className="text-sm text-out">{error}</p> : null}
+      </div>
     </form>
   )
 }
