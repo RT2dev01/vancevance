@@ -119,18 +119,51 @@
   animation: row-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.tenue-shape {
-  width: min(220px, 55vw);
-  height: 72px;
-  border-radius: 999px;
-  background: linear-gradient(
-    105deg,
-    var(--theme-sheet) 0%,
-    var(--theme-sheet) 48%,
-    var(--theme-ink) 52%,
-    var(--theme-ink) 100%
-  );
-  box-shadow: 0 12px 40px color-mix(in srgb, var(--theme-ink) 12%, transparent);
+/* Marque : cercle équilibré (entrées / sorties) */
+.tenue-mark {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  margin-inline: auto;
+}
+
+.tenue-mark-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--theme-ink) 22%, transparent);
+}
+
+.tenue-mark-arc {
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+  border: 2.5px solid transparent;
+  border-top-color: var(--theme-ink);
+  border-right-color: var(--theme-ink);
+  transform: rotate(-20deg);
+}
+
+.tenue-mark-arc-soft {
+  position: absolute;
+  inset: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-bottom-color: color-mix(in srgb, var(--theme-muted) 55%, transparent);
+  border-left-color: color-mix(in srgb, var(--theme-muted) 55%, transparent);
+  transform: rotate(-20deg);
+}
+
+.tenue-mark-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--theme-ink);
+  transform: translate(-50%, -50%);
+  opacity: 0.9;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { BOOKS } from "@/lib/finance/catalog"
 import { capitalize, monthLabel } from "@/lib/finance/dates"
 import { formatCents } from "@/lib/finance/money"
@@ -21,13 +22,17 @@ export function HomeTab() {
   const setTheme = useUi((s) => s.setTheme)
   const setTab = useUi((s) => s.setTab)
 
+  const [editBooks, setEditBooks] = useState(false)
+
   const analysis = analyze({ entries, book, month, decisions })
   const hasLines = entries.some((e) => e.book === book)
+  const modeMeta = BOOK_MODES.find((m) => m.id === bookMode)
 
   function applyBookMode(mode: BookMode) {
     setBookMode(mode)
     if (mode === "foyer") setBook("foyer")
     if (mode === "atelier") setBook("atelier")
+    setEditBooks(false)
   }
 
   function pickBook(id: BookId) {
@@ -36,78 +41,125 @@ export function HomeTab() {
 
   return (
     <div className="pb-8">
-      <header className="pt-4 text-center sm:pt-8">
-        <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted">Tenue</p>
-        <h1 className="mt-3 text-hero font-medium text-ink">Tenue</h1>
-        <p className="mx-auto mt-3 max-w-md text-sm text-muted">
+      <header className="pt-6 text-center sm:pt-10">
+        <div className="tenue-mark" aria-hidden>
+          <span className="tenue-mark-ring" />
+          <span className="tenue-mark-arc" />
+          <span className="tenue-mark-arc-soft" />
+          <span className="tenue-mark-core" />
+        </div>
+        <h1 className="mt-6 text-hero font-medium tracking-tight text-ink">Tenue</h1>
+        <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-muted">
           Des comptes clairs. Rien n&apos;est envoyé sans vous.
         </p>
       </header>
 
-      <div className="mx-auto mt-10 flex justify-center" aria-hidden>
-        <div className="tenue-shape" />
-      </div>
-
+      {/* Choix de livres : compact par défaut */}
       <section className="mt-10">
-        <h2 className="text-center text-sm font-medium text-muted">Quels livres utiliser ?</h2>
-        <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          {BOOK_MODES.map((m) => {
-            const active = bookMode === m.id
-            return (
+        {!editBooks ? (
+          <div className="flex flex-col items-center gap-1">
+            <p className="text-sm text-muted">
+              {modeMeta?.label ?? "Livres"}
+              {bookMode === "both" ? (
+                <>
+                  {" "}· {BOOKS[book].label}
+                </>
+              ) : null}
+            </p>
+            <button
+              type="button"
+              className="text-xs text-muted underline decoration-line underline-offset-4"
+              onClick={() => setEditBooks(true)}
+            >
+              Modifier les livres
+            </button>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-line bg-sheet px-4 py-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-medium text-ink">Quels livres utiliser ?</h2>
               <button
-                key={m.id}
                 type="button"
-                aria-pressed={active}
-                className={
-                  active
-                    ? "rounded-2xl bg-ink px-4 py-4 text-left text-sheet"
-                    : "rounded-2xl border border-line bg-sheet px-4 py-4 text-left"
-                }
-                onClick={() => applyBookMode(m.id)}
+                className="text-xs text-muted underline decoration-line underline-offset-4"
+                onClick={() => setEditBooks(false)}
               >
-                <span className="block text-sm font-medium">{m.label}</span>
-                <span
-                  className={
-                    active ? "mt-1 block text-xs opacity-80" : "mt-1 block text-xs text-muted"
-                  }
-                >
-                  {m.description}
-                </span>
+                Fermer
               </button>
-            )
-          })}
-        </div>
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+              {BOOK_MODES.map((m) => {
+                const active = bookMode === m.id
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    aria-pressed={active}
+                    className={
+                      active
+                        ? "rounded-xl bg-ink px-3 py-3 text-left text-sheet"
+                        : "rounded-xl border border-line bg-paper px-3 py-3 text-left"
+                    }
+                    onClick={() => applyBookMode(m.id)}
+                  >
+                    <span className="block text-sm font-medium">{m.label}</span>
+                    <span
+                      className={
+                        active ? "mt-0.5 block text-xs opacity-80" : "mt-0.5 block text-xs text-muted"
+                      }
+                    >
+                      {m.description}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            {bookMode === "both" ? (
+              <div className="mt-4 flex justify-center">
+                <div className="flex rounded-full bg-paper p-1" role="group" aria-label="Livre actif">
+                  {(["foyer", "atelier"] as BookId[]).map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={book === id}
+                      className={
+                        book === id
+                          ? "min-h-10 rounded-full bg-ink px-5 text-sm text-sheet"
+                          : "min-h-10 rounded-full px-5 text-sm text-muted"
+                      }
+                      onClick={() => pickBook(id)}
+                    >
+                      {BOOKS[id].label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        )}
       </section>
 
-      {bookMode === "both" ? (
-        <section className="mt-8">
-          <h2 className="text-center text-sm font-medium text-muted">Livre actif</h2>
-          <div className="mt-3 flex justify-center">
-            <div className="flex rounded-full bg-sheet p-1" role="group" aria-label="Livre actif">
-              {(["foyer", "atelier"] as BookId[]).map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={book === id}
-                  className={
-                    book === id
-                      ? "min-h-11 rounded-full bg-ink px-6 text-sm text-sheet"
-                      : "min-h-11 rounded-full px-6 text-sm text-muted"
-                  }
-                  onClick={() => pickBook(id)}
-                >
-                  {BOOKS[id].label}
-                </button>
-              ))}
-            </div>
+      {/* Si mode both et non édition : bascule discrète */}
+      {!editBooks && bookMode === "both" ? (
+        <div className="mt-4 flex justify-center">
+          <div className="flex rounded-full bg-sheet p-1" role="group" aria-label="Livre actif">
+            {(["foyer", "atelier"] as BookId[]).map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={book === id}
+                className={
+                  book === id
+                    ? "min-h-9 rounded-full bg-ink px-4 text-sm text-sheet"
+                    : "min-h-9 rounded-full px-4 text-sm text-muted"
+                }
+                onClick={() => pickBook(id)}
+              >
+                {BOOKS[id].label}
+              </button>
+            ))}
           </div>
-          <p className="mt-2 text-center text-xs text-muted">{BOOKS[book].blurb}</p>
-        </section>
-      ) : (
-        <p className="mt-6 text-center text-sm text-muted">
-          Livre actif : <strong className="text-ink">{BOOKS[book].label}</strong> — {BOOKS[book].blurb}
-        </p>
-      )}
+        </div>
+      ) : null}
 
       <section className="mt-10 rounded-2xl bg-sheet px-5 py-5">
         <p className="text-center text-sm text-muted">{capitalize(monthLabel(month))}</p>
