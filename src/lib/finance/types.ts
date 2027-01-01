@@ -44,6 +44,8 @@ export type Decision = {
 export type BookSnapshot = {
   book: BookId
   month: string
+  /** Nom de l'entreprise (livre atelier uniquement). */
+  companyName: string
   entries: Entry[]
   decisions: Decision[]
   budgets: Budget[]

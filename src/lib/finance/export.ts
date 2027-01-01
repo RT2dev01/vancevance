@@ -1,9 +1,18 @@
-import { BOOKS } from "./catalog.ts"
+import { bookDisplayName } from "./labels.ts"
 import { capitalize, formatDay, monthLabel } from "./dates.ts"
 import { formatCents } from "./money.ts"
 import type { Analysis, BookId, Budget, Entry } from "./types.ts"
 
 export type ExportFormat = "pdf" | "csv" | "xlsx"
+
+type ExportInput = {
+  book: BookId
+  month: string
+  analysis: Analysis
+  entries: Entry[]
+  budgets?: Budget[]
+  companyName?: string
+}
 
 function monthEntries(entries: Entry[], book: BookId, month: string): Entry[] {
   return entries
@@ -36,17 +45,27 @@ function escapeXml(value: string): string {
     .replace(/"/g, "&quot;")
 }
 
-export function buildTextSummary(input: {
-  book: BookId
-  month: string
-  analysis: Analysis
-  entries: Entry[]
-  budgets: Budget[]
-}): string {
-  const { book, month, analysis, entries, budgets } = input
+function entityLabel(book: BookId, companyName?: string): string {
+  return bookDisplayName(book, companyName)
+}
+
+function slugPart(s: string): string {
+  return s
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40)
+}
+
+export function buildTextSummary(input: ExportInput): string {
+  const { book, month, analysis, entries, budgets = [], companyName } = input
+  const label = entityLabel(book, companyName)
   const rows = monthEntries(entries, book, month)
   const lines: string[] = [
-    `Tenue — décompte ${BOOKS[book].label}`,
+    `Cockpit — décompte ${label}`,
     capitalize(monthLabel(month)),
     "",
     `Entrées: ${formatCents(analysis.inCents)}`,
@@ -80,17 +99,13 @@ export function buildTextSummary(input: {
   }
 
   lines.push("")
-  lines.push("Généré localement par Tenue. Aucune donnée n'a été envoyée à un serveur.")
+  lines.push("Généré localement par Cockpit. Aucune donnée n'a été envoyée à un serveur.")
   return lines.join("\n")
 }
 
-export function exportCsv(input: {
-  book: BookId
-  month: string
-  analysis: Analysis
-  entries: Entry[]
-}): void {
-  const { book, month, analysis, entries } = input
+export function exportCsv(input: ExportInput): void {
+  const { book, month, analysis, entries, companyName } = input
+  const label = entityLabel(book, companyName)
   const rows = monthEntries(entries, book, month)
   const header = ["Date", "Sens", "Poste", "Libellé", "Montant CHF"]
   const body = rows.map((e) => {
@@ -104,7 +119,8 @@ export function exportCsv(input: {
     ].map(escapeCsv)
   })
   const summary = [
-    ["Livre", BOOKS[book].label],
+    ["Application", "Cockpit"],
+    ["Livre / entité", label],
     ["Mois", capitalize(monthLabel(month))],
     ["Entrées", (analysis.inCents / 100).toFixed(2).replace(".", ",")],
     ["Sorties", (analysis.outCents / 100).toFixed(2).replace(".", ",")],
@@ -117,20 +133,16 @@ export function exportCsv(input: {
     ...body.map((r) => r.join(";")),
   ].join("\r\n")
 
+  const slug = slugPart(label) || book
   downloadBlob(
-    `tenue-${book}-${month}.csv`,
+    `cockpit-${slug}-${month}.csv`,
     new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }),
   )
 }
 
-/** SpreadsheetML (Excel XML) — s'ouvre dans Excel sans dépendance. */
-export function exportExcelXml(input: {
-  book: BookId
-  month: string
-  analysis: Analysis
-  entries: Entry[]
-}): void {
-  const { book, month, analysis, entries } = input
+export function exportExcelXml(input: ExportInput): void {
+  const { book, month, analysis, entries, companyName } = input
+  const label = entityLabel(book, companyName)
   const rows = monthEntries(entries, book, month)
 
   const cell = (value: string | number, type: "String" | "Number" = "String") =>
@@ -141,7 +153,7 @@ export function exportExcelXml(input: {
   const row = (cells: string) => `<Row>${cells}</Row>`
 
   const xmlRows = [
-    row(cell("Tenue — décompte") + cell(BOOKS[book].label)),
+    row(cell("Cockpit — décompte") + cell(label)),
     row(cell("Mois") + cell(capitalize(monthLabel(month)))),
     row(cell("Entrées") + cell(analysis.inCents / 100, "Number")),
     row(cell("Sorties") + cell(analysis.outCents / 100, "Number")),
@@ -170,20 +182,16 @@ export function exportExcelXml(input: {
  </Worksheet>
 </Workbook>`
 
+  const slug = slugPart(label) || book
   downloadBlob(
-    `tenue-${book}-${month}.xls`,
+    `cockpit-${slug}-${month}.xls`,
     new Blob([xml], { type: "application/vnd.ms-excel" }),
   )
 }
 
-export function exportPdfPrint(input: {
-  book: BookId
-  month: string
-  analysis: Analysis
-  entries: Entry[]
-  budgets: Budget[]
-}): void {
-  const { book, month, analysis, entries, budgets } = input
+export function exportPdfPrint(input: ExportInput): void {
+  const { book, month, analysis, entries, budgets = [], companyName } = input
+  const label = entityLabel(book, companyName)
   const rows = monthEntries(entries, book, month)
   const bookBudgets = budgets.filter((b) => b.book === book)
 
@@ -222,7 +230,7 @@ export function exportPdfPrint(input: {
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
-  <title>Décompte ${escapeXml(BOOKS[book].label)} — ${escapeXml(capitalize(monthLabel(month)))}</title>
+  <title>Décompte ${escapeXml(label)} — ${escapeXml(capitalize(monthLabel(month)))}</title>
   <style>
     body { font-family: system-ui, sans-serif; color: #1c1916; margin: 2rem; max-width: 800px; }
     h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
@@ -237,7 +245,7 @@ export function exportPdfPrint(input: {
   </style>
 </head>
 <body>
-  <h1>Tenue — décompte ${escapeXml(BOOKS[book].label)}</h1>
+  <h1>Cockpit — décompte ${escapeXml(label)}</h1>
   <p class="muted">${escapeXml(capitalize(monthLabel(month)))}</p>
   <div class="totals">
     <div class="card"><div class="muted">Entrées</div><div>${escapeXml(formatCents(analysis.inCents))}</div></div>
@@ -250,7 +258,7 @@ export function exportPdfPrint(input: {
     <thead><tr><th>Date</th><th>Sens</th><th>Poste</th><th>Libellé</th><th>Montant</th></tr></thead>
     <tbody>${tableRows}</tbody>
   </table>
-  <p class="muted" style="margin-top:2rem">Généré localement par Tenue. Choisissez « Enregistrer au format PDF » dans la boîte d'impression.</p>
+  <p class="muted" style="margin-top:2rem">Généré localement par Cockpit. Choisissez « Enregistrer au format PDF » dans la boîte d'impression.</p>
   <script>window.onload = function () { window.print(); }</script>
 </body>
 </html>`
@@ -265,8 +273,9 @@ export function exportPdfPrint(input: {
   w.document.close()
 }
 
-export function openMailtoSummary(text: string, book: BookId, month: string): void {
-  const subject = encodeURIComponent(`Décompte Tenue — ${BOOKS[book].label} — ${capitalize(monthLabel(month))}`)
+export function openMailtoSummary(text: string, book: BookId, month: string, companyName?: string): void {
+  const label = entityLabel(book, companyName)
+  const subject = encodeURIComponent(`Décompte Cockpit — ${label} — ${capitalize(monthLabel(month))}`)
   const body = encodeURIComponent(
     text + "\n\n(Joignez le fichier exporté si vous l'avez téléchargé.)",
   )
