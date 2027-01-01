@@ -11,13 +11,14 @@ export function BackupPanel() {
 
   const book = useBook((s) => s.book)
   const month = useBook((s) => s.month)
+  const companyName = useBook((s) => s.companyName ?? "")
   const entries = useBook((s) => s.entries)
   const decisions = useBook((s) => s.decisions)
   const budgets = useBook((s) => s.budgets ?? [])
   const recurrings = useBook((s) => s.recurrings ?? [])
 
   function exportNow() {
-    downloadBackup({ book, month, entries, decisions, budgets, recurrings })
+    downloadBackup({ book, month, companyName, entries, decisions, budgets, recurrings })
     setMessage("Sauvegarde JSON téléchargée. Conservez-la hors du navigateur.")
   }
 
@@ -45,6 +46,7 @@ export function BackupPanel() {
     if (!pending) return
     useBook.setState({
       ...pending.snapshot,
+      companyName: pending.snapshot.companyName ?? "",
       budgets: pending.snapshot.budgets ?? [],
       recurrings: pending.snapshot.recurrings ?? [],
       notice: "Sauvegarde restaurée sur cet appareil.",

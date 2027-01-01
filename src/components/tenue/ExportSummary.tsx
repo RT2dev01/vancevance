@@ -1,6 +1,6 @@
 import { useId, useState } from "react"
 import { Field, fieldClass, primaryBtn, quietBtn } from "@/components/tenue/controls"
-import { BOOKS } from "@/lib/finance/catalog"
+import { bookDisplayName } from "@/lib/finance/labels"
 import { analyze } from "@/lib/finance/analyze"
 import { capitalize, monthLabel } from "@/lib/finance/dates"
 import {
@@ -20,6 +20,7 @@ export function ExportSummary() {
   const entries = useBook((s) => s.entries)
   const decisions = useBook((s) => s.decisions)
   const budgets = useBook((s) => s.budgets ?? [])
+  const companyName = useBook((s) => s.companyName ?? "")
 
   const [format, setFormat] = useState<ExportFormat>("pdf")
   const [done, setDone] = useState("")
@@ -28,9 +29,10 @@ export function ExportSummary() {
 
   const analysis = analyze({ entries, book, month, decisions })
   const hasLines = entries.some((e) => e.book === book && e.date.startsWith(month))
+  const entity = bookDisplayName(book, companyName)
+  const payload = { book, month, analysis, entries, budgets, companyName }
 
   function runExport() {
-    const payload = { book, month, analysis, entries, budgets }
     if (format === "csv") {
       exportCsv(payload)
       setDone("Fichier CSV téléchargé.")
@@ -44,8 +46,8 @@ export function ExportSummary() {
   }
 
   function runEmail() {
-    const text = buildTextSummary({ book, month, analysis, entries, budgets })
-    openMailtoSummary(text, book, month)
+    const text = buildTextSummary(payload)
+    openMailtoSummary(text, book, month, companyName)
     setDone("Client e-mail ouvert avec le résumé. Joignez le fichier exporté si besoin.")
   }
 
@@ -54,12 +56,12 @@ export function ExportSummary() {
     setAiText("")
     setDone("")
     try {
-      const textSummary = buildTextSummary({ book, month, analysis, entries, budgets })
+      const textSummary = buildTextSummary(payload)
       const res = await fetch("/api/ai-summary", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          bookLabel: BOOKS[book].label,
+          bookLabel: entity,
           monthLabel: capitalize(monthLabel(month)),
           textSummary,
         }),
@@ -86,7 +88,7 @@ export function ExportSummary() {
     <section className="mt-10 rounded-2xl bg-sheet px-4 py-5 sm:px-6">
       <h2 className="text-xl font-medium tracking-tight">Décompte, e-mail & résumé IA</h2>
       <p className="mt-2 max-w-prose text-sm text-muted">
-        Exportez le résumé du livre <strong>{BOOKS[book].label}</strong> pour le mois affiché.
+        Exportez le résumé du livre <strong>{entity}</strong> pour le mois affiché.
         PDF, CSV et Excel sont générés localement. Le résumé IA envoie uniquement le texte
         du décompte au serveur (pas vos identifiants) pour produire une lecture structurée.
       </p>

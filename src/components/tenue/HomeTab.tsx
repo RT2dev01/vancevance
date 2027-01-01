@@ -1,20 +1,23 @@
 import { useState } from "react"
 import { BOOKS } from "@/lib/finance/catalog"
 import { capitalize, monthLabel } from "@/lib/finance/dates"
+import { bookDisplayName } from "@/lib/finance/labels"
 import { formatCents } from "@/lib/finance/money"
 import { analyze } from "@/lib/finance/analyze"
 import { useBook } from "@/lib/finance/store"
 import type { BookId } from "@/lib/finance/types"
 import { BOOK_MODES, THEMES, type BookMode } from "@/lib/ui/theme"
 import { useUi } from "@/lib/ui/store"
-import { primaryBtn, quietBtn } from "@/components/tenue/controls"
+import { fieldClass, primaryBtn, quietBtn } from "@/components/tenue/controls"
 
 export function HomeTab() {
   const book = useBook((s) => s.book)
   const month = useBook((s) => s.month)
   const entries = useBook((s) => s.entries)
   const decisions = useBook((s) => s.decisions)
+  const companyName = useBook((s) => s.companyName ?? "")
   const setBook = useBook((s) => s.setBook)
+  const setCompanyName = useBook((s) => s.setCompanyName)
 
   const bookMode = useUi((s) => s.bookMode)
   const setBookMode = useUi((s) => s.setBookMode)
@@ -27,6 +30,7 @@ export function HomeTab() {
   const analysis = analyze({ entries, book, month, decisions })
   const hasLines = entries.some((e) => e.book === book)
   const modeMeta = BOOK_MODES.find((m) => m.id === bookMode)
+  const showCompany = book === "atelier" || bookMode === "atelier" || bookMode === "both"
 
   function applyBookMode(mode: BookMode) {
     setBookMode(mode)
@@ -48,13 +52,12 @@ export function HomeTab() {
           <span className="tenue-mark-arc-soft" />
           <span className="tenue-mark-core" />
         </div>
-        <h1 className="mt-6 text-hero font-medium tracking-tight text-ink">Tenue</h1>
+        <h1 className="mt-6 text-hero font-medium tracking-tight text-ink">Cockpit</h1>
         <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-muted">
           Des comptes clairs. Rien n&apos;est envoyé sans vous.
         </p>
       </header>
 
-      {/* Choix de livres : compact par défaut */}
       <section className="mt-10">
         {!editBooks ? (
           <div className="flex flex-col items-center gap-1">
@@ -62,7 +65,11 @@ export function HomeTab() {
               {modeMeta?.label ?? "Livres"}
               {bookMode === "both" ? (
                 <>
-                  {" "}· {BOOKS[book].label}
+                  {" "}· {bookDisplayName(book, companyName)}
+                </>
+              ) : bookMode === "atelier" ? (
+                <>
+                  {" "}· {bookDisplayName("atelier", companyName)}
                 </>
               ) : null}
             </p>
@@ -138,7 +145,6 @@ export function HomeTab() {
         )}
       </section>
 
-      {/* Si mode both et non édition : bascule discrète */}
       {!editBooks && bookMode === "both" ? (
         <div className="mt-4 flex justify-center">
           <div className="flex rounded-full bg-sheet p-1" role="group" aria-label="Livre actif">
@@ -159,6 +165,46 @@ export function HomeTab() {
             ))}
           </div>
         </div>
+      ) : null}
+
+      {showCompany && (book === "atelier" || bookMode === "atelier") ? (
+        <section className="mx-auto mt-8 max-w-md">
+          <label htmlFor="company-name" className="mb-1 block text-center text-sm text-muted">
+            Nom de l&apos;entreprise
+          </label>
+          <input
+            id="company-name"
+            className={fieldClass}
+            value={companyName}
+            onChange={(e) => setCompanyName(e.target.value)}
+            placeholder="ex. Atelier Dupont Sàrl"
+            autoComplete="organization"
+          />
+          <p className="mt-1 text-center text-xs text-muted">
+            Affiché sur les exports PDF, CSV et Excel.
+          </p>
+        </section>
+      ) : null}
+
+      {/* Champ aussi visible en mode both quand livre entreprise actif */}
+      {showCompany && bookMode === "both" && book === "atelier" ? null : null}
+      {bookMode === "both" && book === "atelier" ? (
+        <section className="mx-auto mt-6 max-w-md">
+          <label htmlFor="company-name-both" className="mb-1 block text-center text-sm text-muted">
+            Nom de l&apos;entreprise
+          </label>
+          <input
+            id="company-name-both"
+            className={fieldClass}
+            value={companyName}
+            onChange={(e) => setCompanyName(e.target.value)}
+            placeholder="ex. Atelier Dupont Sàrl"
+            autoComplete="organization"
+          />
+          <p className="mt-1 text-center text-xs text-muted">
+            Affiché sur les exports PDF, CSV et Excel.
+          </p>
+        </section>
       ) : null}
 
       <section className="mt-10 rounded-2xl bg-sheet px-5 py-5">

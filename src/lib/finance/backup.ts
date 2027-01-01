@@ -7,7 +7,7 @@ export type TenueBackup = {
   exportedAt: string
   snapshot: Pick<
     BookSnapshot,
-    "entries" | "decisions" | "budgets" | "recurrings" | "book" | "month"
+    "entries" | "decisions" | "budgets" | "recurrings" | "book" | "month" | "companyName"
   >
 }
 
@@ -18,6 +18,7 @@ export function buildBackup(state: BookSnapshot): TenueBackup {
     snapshot: {
       book: state.book,
       month: state.month,
+      companyName: state.companyName ?? "",
       entries: state.entries ?? [],
       decisions: state.decisions ?? [],
       budgets: state.budgets ?? [],
@@ -34,7 +35,7 @@ export function downloadBackup(state: BookSnapshot): void {
   const url = URL.createObjectURL(blob)
   const a = document.createElement("a")
   a.href = url
-  a.download = `tenue-backup-${payload.exportedAt.slice(0, 10)}.json`
+  a.download = `cockpit-backup-${payload.exportedAt.slice(0, 10)}.json`
   a.rel = "noopener"
   document.body.appendChild(a)
   a.click()
@@ -56,6 +57,7 @@ export function parseBackup(raw: string): TenueBackup {
     snapshot: {
       book: data.snapshot.book ?? "atelier",
       month: data.snapshot.month ?? new Date().toISOString().slice(0, 7),
+      companyName: data.snapshot.companyName ?? "",
       entries: data.snapshot.entries ?? [],
       decisions: data.snapshot.decisions ?? [],
       budgets: data.snapshot.budgets ?? [],
