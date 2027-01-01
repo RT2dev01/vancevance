@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react"
+import { useId, useMemo, useState, type FormEvent } from "react"
 import { BOOKS } from "@/lib/finance/catalog"
 import { formatCents, parseCents } from "@/lib/finance/money"
 import { useBook } from "@/lib/finance/store"
@@ -7,8 +7,16 @@ import { Field, fieldClass, primaryBtn, quietBtn } from "@/components/tenue/cont
 
 export function BudgetsAndRecurring() {
   const book = useBook((s) => s.book)
-  const budgets = useBook((s) => (s.budgets ?? []).filter((b) => b.book === book))
-  const recurrings = useBook((s) => (s.recurrings ?? []).filter((r) => r.book === book))
+  const budgetsAll = useBook((s) => s.budgets)
+  const recurringsAll = useBook((s) => s.recurrings)
+  const budgets = useMemo(
+    () => (budgetsAll ?? []).filter((b) => b.book === book),
+    [budgetsAll, book],
+  )
+  const recurrings = useMemo(
+    () => (recurringsAll ?? []).filter((r) => r.book === book),
+    [recurringsAll, book],
+  )
   const setBudget = useBook((s) => s.setBudget)
   const removeBudget = useBook((s) => s.removeBudget)
   const addRecurring = useBook((s) => s.addRecurring)

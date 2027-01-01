@@ -32,7 +32,9 @@ function Book() {
 
   useEffect(() => {
     generateRecurringEntries()
-  }, [generateRecurringEntries, book])
+    // Intentionnellement dépendant du livre uniquement (pas de la référence de la fonction).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [book])
 
   const analysis = analyze({ entries, book, month, decisions })
   const hasLines = entries.some((entry) => entry.book === book)

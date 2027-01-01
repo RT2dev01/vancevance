@@ -1,3 +1,4 @@
+import { useMemo } from "react"
 import { formatCents } from "@/lib/finance/money"
 import { useBook } from "@/lib/finance/store"
 import type { Analysis } from "@/lib/finance/types"
@@ -9,7 +10,11 @@ type Props = {
 
 export function BudgetProgress({ analysis, compact = false }: Props) {
   const book = useBook((s) => s.book)
-  const budgets = useBook((s) => s.budgets.filter((b) => b.book === book))
+  const budgetsAll = useBook((s) => s.budgets)
+  const budgets = useMemo(
+    () => (budgetsAll ?? []).filter((b) => b.book === book),
+    [budgetsAll, book],
+  )
 
   if (budgets.length === 0) return null
 
