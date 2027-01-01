@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { BackupPanel } from "@/components/tenue/BackupPanel"
 import { BudgetProgress } from "@/components/tenue/BudgetProgress"
 import { BudgetsAndRecurring } from "@/components/tenue/BudgetsAndRecurring"
 import { ExportSummary } from "@/components/tenue/ExportSummary"
@@ -77,6 +78,18 @@ function Book() {
           </div>
         </header>
 
+        {!hasLines ? (
+          <section className="mt-8 rounded-2xl border border-line bg-sheet px-5 py-5">
+            <h2 className="text-lg font-medium">Démarrer ce livre</h2>
+            <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted">
+              <li>Ajoutez une première entrée ou sortie dans <strong>Mouvements</strong>.</li>
+              <li>Définissez un budget sur un poste (alimentation, loyer, etc.).</li>
+              <li>Créez un ordre permanent pour les charges fixes.</li>
+              <li>Exportez une sauvegarde JSON régulièrement (section Sauvegarde).</li>
+            </ol>
+          </section>
+        ) : null}
+
         <div className="mt-8 flex items-center justify-between rounded-2xl bg-sheet px-2 py-1 sm:px-4">
           <button
             type="button"
@@ -129,13 +142,14 @@ function Book() {
         <Ledger key={`ledger-${book}`} />
         <BudgetsAndRecurring key={`bar-${book}`} />
         <ExportSummary key={`export-${book}-${month}`} />
+        <BackupPanel />
         <Reading key={`reading-${book}`} />
 
         <footer className="mt-16 border-t border-line pt-6">
           <p className="max-w-prose text-sm text-muted">
             {hasLines
-              ? "Ces lignes restent dans ce navigateur. Une autre personne qui ouvre le lien part d'un livre vide. Rien n'est envoyé."
-              : "Ce livre est vide. Les lignes que vous ajoutez restent dans ce navigateur. Une autre personne qui ouvre le lien ne les voit pas."}
+              ? "Ces lignes restent dans ce navigateur tant que vous n'avez pas de compte cloud. Exportez une sauvegarde JSON. Rien n'est envoyé sans action de votre part (résumé IA inclus)."
+              : "Ce livre est vide. Les lignes que vous ajoutez restent dans ce navigateur."}
           </p>
           {confirmClear ? (
             <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
