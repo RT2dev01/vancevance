@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { BudgetProgress } from "@/components/tenue/BudgetProgress"
 import { BudgetsAndRecurring } from "@/components/tenue/BudgetsAndRecurring"
+import { ExportSummary } from "@/components/tenue/ExportSummary"
 import { Ledger } from "@/components/tenue/Ledger"
 import { OverviewCharts } from "@/components/tenue/OverviewCharts"
 import { Reading } from "@/components/tenue/Reading"
@@ -127,6 +128,7 @@ function Book() {
 
         <Ledger key={`ledger-${book}`} />
         <BudgetsAndRecurring key={`bar-${book}`} />
+        <ExportSummary key={`export-${book}-${month}`} />
         <Reading key={`reading-${book}`} />
 
         <footer className="mt-16 border-t border-line pt-6">
