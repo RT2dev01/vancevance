@@ -21,10 +21,17 @@ export function TenueApp() {
   const theme = useUi((s) => s.theme)
   const tab = useUi((s) => s.tab)
   const bookMode = useUi((s) => s.bookMode)
+  const book = useBook((s) => s.book)
+  const setBook = useBook((s) => s.setBook)
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme)
   }, [theme])
+
+  useEffect(() => {
+    if (bookMode === "foyer" && book !== "foyer") setBook("foyer")
+    if (bookMode === "atelier" && book !== "atelier") setBook("atelier")
+  }, [bookMode, book, setBook])
 
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
