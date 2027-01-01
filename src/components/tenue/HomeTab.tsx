@@ -30,7 +30,9 @@ export function HomeTab() {
   const analysis = analyze({ entries, book, month, decisions })
   const hasLines = entries.some((e) => e.book === book)
   const modeMeta = BOOK_MODES.find((m) => m.id === bookMode)
-  const showCompany = book === "atelier" || bookMode === "atelier" || bookMode === "both"
+
+  const showCompanyField =
+    bookMode === "atelier" || (bookMode === "both" && book === "atelier")
 
   function applyBookMode(mode: BookMode) {
     setBookMode(mode)
@@ -167,34 +169,13 @@ export function HomeTab() {
         </div>
       ) : null}
 
-      {showCompany && (book === "atelier" || bookMode === "atelier") ? (
+      {showCompanyField ? (
         <section className="mx-auto mt-8 max-w-md">
           <label htmlFor="company-name" className="mb-1 block text-center text-sm text-muted">
             Nom de l&apos;entreprise
           </label>
           <input
             id="company-name"
-            className={fieldClass}
-            value={companyName}
-            onChange={(e) => setCompanyName(e.target.value)}
-            placeholder="ex. Atelier Dupont Sàrl"
-            autoComplete="organization"
-          />
-          <p className="mt-1 text-center text-xs text-muted">
-            Affiché sur les exports PDF, CSV et Excel.
-          </p>
-        </section>
-      ) : null}
-
-      {/* Champ aussi visible en mode both quand livre entreprise actif */}
-      {showCompany && bookMode === "both" && book === "atelier" ? null : null}
-      {bookMode === "both" && book === "atelier" ? (
-        <section className="mx-auto mt-6 max-w-md">
-          <label htmlFor="company-name-both" className="mb-1 block text-center text-sm text-muted">
-            Nom de l&apos;entreprise
-          </label>
-          <input
-            id="company-name-both"
             className={fieldClass}
             value={companyName}
             onChange={(e) => setCompanyName(e.target.value)}

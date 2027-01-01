@@ -11,6 +11,7 @@ import { Reading } from "@/components/tenue/Reading"
 import { quietBtn } from "@/components/tenue/controls"
 import { BOOKS } from "@/lib/finance/catalog"
 import { capitalize, monthLabel, shiftMonth } from "@/lib/finance/dates"
+import { bookDisplayName } from "@/lib/finance/labels"
 import { formatCents } from "@/lib/finance/money"
 import { analyze } from "@/lib/finance/analyze"
 import { useBook } from "@/lib/finance/store"
@@ -26,6 +27,7 @@ export function TenueApp() {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme)
+    document.title = "Cockpit"
   }, [theme])
 
   useEffect(() => {
@@ -51,6 +53,7 @@ export function TenueApp() {
 function TopBar({ bookMode }: { bookMode: "foyer" | "atelier" | "both" }) {
   const book = useBook((s) => s.book)
   const month = useBook((s) => s.month)
+  const companyName = useBook((s) => s.companyName ?? "")
   const setBook = useBook((s) => s.setBook)
   const setMonth = useBook((s) => s.setMonth)
   const setTab = useUi((s) => s.setTab)
@@ -63,7 +66,7 @@ function TopBar({ bookMode }: { bookMode: "foyer" | "atelier" | "both" }) {
           className="text-xs font-medium uppercase tracking-[0.18em] text-muted"
           onClick={() => setTab("accueil")}
         >
-          Tenue
+          Cockpit
         </button>
         {bookMode === "both" ? (
           <div className="flex rounded-full bg-sheet p-1" role="group" aria-label="Livre">
@@ -79,12 +82,14 @@ function TopBar({ bookMode }: { bookMode: "foyer" | "atelier" | "both" }) {
                 }
                 onClick={() => setBook(id)}
               >
-                {BOOKS[id].label}
+                {id === "atelier" && companyName.trim()
+                  ? bookDisplayName("atelier", companyName)
+                  : BOOKS[id].label}
               </button>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-muted">{BOOKS[book].label}</p>
+          <p className="text-sm text-muted">{bookDisplayName(book, companyName)}</p>
         )}
       </div>
       <div className="flex items-center justify-between rounded-2xl bg-sheet px-2 py-1 sm:px-4">
