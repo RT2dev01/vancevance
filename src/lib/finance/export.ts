@@ -43,10 +43,10 @@ function escapeCsv(value: string): string {
 
 function escapeHtml(value: string): string {
   return String(value)
-    .replace(/&/g, "\u0026amp;")
-    .replace(/</g, "\u0026lt;")
-    .replace(/>/g, "\u0026gt;")
-    .replace(/"/g, "\u0026quot;")
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">")
+    .replace(/"/g, """)
 }
 
 function escapeXml(value: string): string {
@@ -68,16 +68,192 @@ function slugPart(s: string): string {
     .slice(0, 40)
 }
 
+const PRINT_CSS = `
+@page {
+  size: A4;
+  margin: 14mm 12mm 16mm 12mm;
+}
+
+@media print {
+  html, body {
+    background: #fff !important;
+    color: #111 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Masquer toute l'UI de l'app */
+  body > *:not(#cockpit-print-root) {
+    display: none !important;
+  }
+
+  #cockpit-print-root {
+    display: block !important;
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #111 !important;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif !important;
+    font-size: 10.5pt !important;
+    line-height: 1.35 !important;
+  }
+
+  #cockpit-print-root .print-header {
+    margin: 0 0 12pt;
+    padding-bottom: 8pt;
+    border-bottom: 1.5pt solid #222;
+  }
+
+  #cockpit-print-root .doc-kind {
+    margin: 0 0 4pt;
+    font-size: 8.5pt;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #555 !important;
+  }
+
+  #cockpit-print-root .entity {
+    margin: 0 0 2pt;
+    font-size: 16pt;
+    font-weight: 700;
+    line-height: 1.15;
+    color: #111 !important;
+  }
+
+  #cockpit-print-root .period {
+    margin: 0;
+    font-size: 10pt;
+    color: #444 !important;
+  }
+
+  #cockpit-print-root .totals {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8pt;
+    margin: 12pt 0;
+    page-break-inside: avoid;
+  }
+
+  #cockpit-print-root .card {
+    border: 0.75pt solid #ccc;
+    border-radius: 4pt;
+    padding: 6pt 8pt;
+    background: #fafafa !important;
+  }
+
+  #cockpit-print-root .card .muted {
+    font-size: 8pt;
+    color: #666 !important;
+    margin-bottom: 2pt;
+  }
+
+  #cockpit-print-root .card .value {
+    font-size: 12pt;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #cockpit-print-root h2 {
+    margin: 14pt 0 6pt;
+    font-size: 11pt;
+    font-weight: 700;
+    page-break-after: avoid;
+  }
+
+  #cockpit-print-root ul {
+    margin: 0 0 8pt;
+    padding-left: 14pt;
+  }
+
+  #cockpit-print-root li {
+    margin: 2pt 0;
+  }
+
+  #cockpit-print-root table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+    table-layout: fixed;
+  }
+
+  #cockpit-print-root thead {
+    display: table-header-group;
+  }
+
+  #cockpit-print-root tr {
+    page-break-inside: avoid;
+  }
+
+  #cockpit-print-root th,
+  #cockpit-print-root td {
+    border-bottom: 0.5pt solid #ddd;
+    padding: 4pt 5pt;
+    text-align: left;
+    vertical-align: top;
+    word-wrap: break-word;
+  }
+
+  #cockpit-print-root th {
+    font-weight: 700;
+    font-size: 8pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #444 !important;
+    border-bottom: 1pt solid #222;
+  }
+
+  #cockpit-print-root td.num,
+  #cockpit-print-root th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+
+  #cockpit-print-root col.c-date { width: 14%; }
+  #cockpit-print-root col.c-sens { width: 12%; }
+  #cockpit-print-root col.c-poste { width: 18%; }
+  #cockpit-print-root col.c-label { width: 36%; }
+  #cockpit-print-root col.c-montant { width: 20%; }
+
+  #cockpit-print-root .footer {
+    margin-top: 16pt;
+    padding-top: 8pt;
+    border-top: 0.5pt solid #ccc;
+    font-size: 8pt;
+    color: #777 !important;
+  }
+}
+
+/* Hors impression : hors écran */
+#cockpit-print-root {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  width: 210mm;
+  font-family: system-ui, sans-serif;
+  color: #111;
+  background: #fff;
+}
+`
+
 export function buildTextSummary(input: ExportInput): string {
   const { book, month, analysis, entries, budgets = [], companyName } = input
   const label = entityLabel(book, companyName)
   const rows = monthEntries(entries, book, month)
   const lines: string[] = [
-    "D\u00e9compte",
+    "Décompte",
     label,
     capitalize(monthLabel(month)),
     "",
-    `Entr\u00e9es: ${formatCents(analysis.inCents)}`,
+    `Entrées: ${formatCents(analysis.inCents)}`,
     `Sorties: ${formatCents(analysis.outCents)}`,
     `Solde: ${formatCents(analysis.balanceCents, { sign: true })}`,
     "",
@@ -90,7 +266,7 @@ export function buildTextSummary(input: ExportInput): string {
         analysis.postes.find((p) => p.kind === "out" && p.category === b.category)?.cents ?? 0
       lines.push(
         `- ${b.category}: ${formatCents(spent)} / ${formatCents(b.targetCents)}${
-          spent > b.targetCents ? " (d\u00e9pass\u00e9)" : ""
+          spent > b.targetCents ? " (dépassé)" : ""
         }`,
       )
     }
@@ -104,13 +280,13 @@ export function buildTextSummary(input: ExportInput): string {
     for (const e of rows) {
       const amount = formatCents(e.kind === "in" ? e.cents : -e.cents, { sign: true })
       lines.push(
-        `${e.date} | ${e.kind === "in" ? "Entr\u00e9e" : "Sortie"} | ${e.category} | ${e.label} | ${amount}`,
+        `${e.date} | ${e.kind === "in" ? "Entrée" : "Sortie"} | ${e.category} | ${e.label} | ${amount}`,
       )
     }
   }
 
   lines.push("")
-  lines.push("Document g\u00e9n\u00e9r\u00e9 avec Cockpit. Aucune donn\u00e9e n'a \u00e9t\u00e9 envoy\u00e9e \u00e0 un serveur.")
+  lines.push("Document généré avec Cockpit. Aucune donnée n'a été envoyée à un serveur.")
   return lines.join("\n")
 }
 
@@ -118,21 +294,21 @@ export function exportCsv(input: ExportInput): void {
   const { book, month, analysis, entries, companyName } = input
   const label = entityLabel(book, companyName)
   const rows = monthEntries(entries, book, month)
-  const header = ["Date", "Sens", "Poste", "Libell\u00e9", "Montant CHF"]
+  const header = ["Date", "Sens", "Poste", "Libellé", "Montant CHF"]
   const body = rows.map((e) => {
     const amount = (e.kind === "in" ? e.cents : -e.cents) / 100
     return [
       e.date,
-      e.kind === "in" ? "Entr\u00e9e" : "Sortie",
+      e.kind === "in" ? "Entrée" : "Sortie",
       e.category,
       e.label,
       amount.toFixed(2).replace(".", ","),
     ].map(escapeCsv)
   })
   const summary = [
-    ["Entit\u00e9", label],
+    ["Entité", label],
     ["Mois", capitalize(monthLabel(month))],
-    ["Entr\u00e9es", (analysis.inCents / 100).toFixed(2).replace(".", ",")],
+    ["Entrées", (analysis.inCents / 100).toFixed(2).replace(".", ",")],
     ["Sorties", (analysis.outCents / 100).toFixed(2).replace(".", ",")],
     ["Solde", (analysis.balanceCents / 100).toFixed(2).replace(".", ",")],
     [],
@@ -163,17 +339,17 @@ export function exportExcelXml(input: ExportInput): void {
   const row = (cells: string) => `<Row>${cells}</Row>`
 
   const xmlRows = [
-    row(cell("D\u00e9compte") + cell(label)),
+    row(cell("Décompte") + cell(label)),
     row(cell("Mois") + cell(capitalize(monthLabel(month)))),
-    row(cell("Entr\u00e9es") + cell(analysis.inCents / 100, "Number")),
+    row(cell("Entrées") + cell(analysis.inCents / 100, "Number")),
     row(cell("Sorties") + cell(analysis.outCents / 100, "Number")),
     row(cell("Solde") + cell(analysis.balanceCents / 100, "Number")),
     row(""),
-    row(cell("Date") + cell("Sens") + cell("Poste") + cell("Libell\u00e9") + cell("Montant CHF")),
+    row(cell("Date") + cell("Sens") + cell("Poste") + cell("Libellé") + cell("Montant CHF")),
     ...rows.map((e) =>
       row(
         cell(e.date) +
-          cell(e.kind === "in" ? "Entr\u00e9e" : "Sortie") +
+          cell(e.kind === "in" ? "Entrée" : "Sortie") +
           cell(e.category) +
           cell(e.label) +
           cell((e.kind === "in" ? e.cents : -e.cents) / 100, "Number"),
@@ -181,7 +357,16 @@ export function exportExcelXml(input: ExportInput): void {
     ),
   ].join("")
 
-  const xml = `<?xml version="1.0"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"\n xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n <Worksheet ss:Name="D\u00e9compte">\n  <Table>\n   ${xmlRows}\n  </Table>\n </Worksheet>\n</Workbook>`
+  const xml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Worksheet ss:Name="Décompte">
+  <Table>
+   ${xmlRows}
+  </Table>
+ </Worksheet>
+</Workbook>`
 
   const slug = slugPart(label) || book
   downloadBlob(
@@ -205,7 +390,7 @@ function buildPdfBodyHtml(input: ExportInput): string {
               analysis.postes.find((p) => p.kind === "out" && p.category === b.category)?.cents ?? 0
             const over = spent > b.targetCents
             return `<li>${escapeHtml(b.category)}: ${escapeHtml(formatCents(spent))} / ${escapeHtml(formatCents(b.targetCents))}${
-              over ? " <strong>(d\u00e9pass\u00e9)</strong>" : ""
+              over ? " <strong>(dépassé)</strong>" : ""
             }</li>`
           })
           .join("")}</ul>`
@@ -217,35 +402,49 @@ function buildPdfBodyHtml(input: ExportInput): string {
           .map(
             (e) => `<tr>
         <td>${escapeHtml(formatDay(e.date))}</td>
-        <td>${e.kind === "in" ? "Entr\u00e9e" : "Sortie"}</td>
+        <td>${e.kind === "in" ? "Entrée" : "Sortie"}</td>
         <td>${escapeHtml(e.category)}</td>
         <td>${escapeHtml(e.label)}</td>
-        <td style="text-align:right;font-family:ui-monospace,monospace">${escapeHtml(
+        <td class="num">${escapeHtml(
           formatCents(e.kind === "in" ? e.cents : -e.cents, { sign: true }),
         )}</td>
       </tr>`,
           )
           .join("")
 
-  // Titre et nom d'entreprise sur des lignes s\u00e9par\u00e9es — jamais "Cockpit" \u00e0 c\u00f4t\u00e9 du nom.
   return `
   <header class="print-header">
-    <p class="doc-kind">D\u00e9compte</p>
+    <p class="doc-kind">Décompte</p>
     <p class="entity">${escapeHtml(label)}</p>
-    <p class="muted">${escapeHtml(capitalize(monthLabel(month)))}</p>
+    <p class="period">${escapeHtml(capitalize(monthLabel(month)))}</p>
   </header>
   <div class="totals">
-    <div class="card"><div class="muted">Entr\u00e9es</div><div>${escapeHtml(formatCents(analysis.inCents))}</div></div>
-    <div class="card"><div class="muted">Sorties</div><div>${escapeHtml(formatCents(analysis.outCents))}</div></div>
-    <div class="card"><div class="muted">Solde</div><div>${escapeHtml(formatCents(analysis.balanceCents, { sign: true }))}</div></div>
+    <div class="card"><div class="muted">Entrées</div><div class="value">${escapeHtml(formatCents(analysis.inCents))}</div></div>
+    <div class="card"><div class="muted">Sorties</div><div class="value">${escapeHtml(formatCents(analysis.outCents))}</div></div>
+    <div class="card"><div class="muted">Solde</div><div class="value">${escapeHtml(formatCents(analysis.balanceCents, { sign: true }))}</div></div>
   </div>
   ${budgetHtml}
   <h2>Mouvements</h2>
   <table>
-    <thead><tr><th>Date</th><th>Sens</th><th>Poste</th><th>Libell\u00e9</th><th>Montant</th></tr></thead>
+    <colgroup>
+      <col class="c-date" />
+      <col class="c-sens" />
+      <col class="c-poste" />
+      <col class="c-label" />
+      <col class="c-montant" />
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Sens</th>
+        <th>Poste</th>
+        <th>Libellé</th>
+        <th class="num">Montant</th>
+      </tr>
+    </thead>
     <tbody>${tableRows}</tbody>
   </table>
-  <p class="muted footer">Document g\u00e9n\u00e9r\u00e9 avec Cockpit.</p>`
+  <p class="footer">Document généré avec Cockpit.</p>`
 }
 
 function downloadHtmlFallback(input: ExportInput, bodyHtml: string): PrintResult {
@@ -255,19 +454,8 @@ function downloadHtmlFallback(input: ExportInput, bodyHtml: string): PrintResult
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
-  <title>D\u00e9compte — ${escapeHtml(label)}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; color: #1c1916; margin: 2rem; max-width: 800px; }
-    .doc-kind { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: #4a453e; margin: 0 0 0.35rem; }
-    .entity { font-size: 1.5rem; font-weight: 600; margin: 0 0 0.25rem; }
-    h2 { font-size: 1.1rem; margin-top: 1.5rem; }
-    .muted { color: #4a453e; font-size: 0.9rem; }
-    .footer { margin-top: 2rem; }
-    .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 0; }
-    .card { border: 1px solid #d4ccbf; border-radius: 8px; padding: 0.75rem 1rem; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { border-bottom: 1px solid #d4ccbf; padding: 0.4rem 0.35rem; text-align: left; }
-  </style>
+  <title>Décompte — ${escapeHtml(label)}</title>
+  <style>${PRINT_CSS.replace(/#cockpit-print-root/g, "body").replace("body > *:not(#cockpit-print-root)", "body > .nope")}</style>
 </head>
 <body>${bodyHtml}</body>
 </html>`
@@ -277,7 +465,7 @@ function downloadHtmlFallback(input: ExportInput, bodyHtml: string): PrintResult
   } catch {
     return {
       ok: false,
-      message: "Impossible d'ouvrir l'impression ni de t\u00e9l\u00e9charger le fichier HTML.",
+      message: "Impossible d'ouvrir l'impression ni de télécharger le fichier HTML.",
     }
   }
 }
@@ -293,77 +481,7 @@ export function exportPdfPrint(input: ExportInput): PrintResult {
 
     const style = document.createElement("style")
     style.id = STYLE_ID
-    // Masquer toute l'UI app (y compris "Cockpit" en barre) ; n'imprimer que le d\u00e9compte.
-    style.textContent = `
-      @media print {
-        html, body {
-          background: #fff !important;
-          margin: 0 !important;
-          padding: 0 !important;
-        }
-        body > *:not(#${ROOT_ID}) {
-          display: none !important;
-        }
-        #${ROOT_ID} {
-          display: block !important;
-          position: static !important;
-          left: auto !important;
-          width: 100% !important;
-          margin: 0 !important;
-          padding: 1.25rem 1.5rem !important;
-          background: #fff !important;
-          color: #1c1916 !important;
-        }
-      }
-      #${ROOT_ID} {
-        position: absolute;
-        left: -10000px;
-        top: 0;
-        width: 800px;
-        font-family: system-ui, sans-serif;
-        color: #1c1916;
-        background: #fff;
-      }
-      #${ROOT_ID} .doc-kind {
-        font-size: 0.8rem;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        color: #4a453e;
-        margin: 0 0 0.4rem;
-      }
-      #${ROOT_ID} .entity {
-        font-size: 1.55rem;
-        font-weight: 600;
-        margin: 0 0 0.25rem;
-        line-height: 1.2;
-      }
-      #${ROOT_ID} h2 { font-size: 1.1rem; margin-top: 1.5rem; }
-      #${ROOT_ID} .muted { color: #4a453e; font-size: 0.9rem; }
-      #${ROOT_ID} .footer { margin-top: 2rem; }
-      #${ROOT_ID} .totals {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 1rem;
-        margin: 1rem 0;
-      }
-      #${ROOT_ID} .card {
-        border: 1px solid #d4ccbf;
-        border-radius: 8px;
-        padding: 0.75rem 1rem;
-      }
-      #${ROOT_ID} table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-top: 0.5rem;
-        font-size: 0.9rem;
-      }
-      #${ROOT_ID} th, #${ROOT_ID} td {
-        border-bottom: 1px solid #d4ccbf;
-        padding: 0.4rem 0.35rem;
-        text-align: left;
-      }
-      #${ROOT_ID} th { font-weight: 600; }
-    `
+    style.textContent = PRINT_CSS
 
     const root = document.createElement("div")
     root.id = ROOT_ID
@@ -415,7 +533,7 @@ export function exportPdfPrint(input: ExportInput): PrintResult {
         message:
           err instanceof Error
             ? `Erreur PDF: ${err.message}`
-            : "Erreur inattendue lors de la g\u00e9n\u00e9ration PDF.",
+            : "Erreur inattendue lors de la génération PDF.",
       }
     }
   }
@@ -428,9 +546,9 @@ export function openMailtoSummary(
   companyName?: string,
 ): void {
   const label = entityLabel(book, companyName)
-  const subject = encodeURIComponent(`D\u00e9compte — ${label} — ${capitalize(monthLabel(month))}`)
+  const subject = encodeURIComponent(`Décompte — ${label} — ${capitalize(monthLabel(month))}`)
   const body = encodeURIComponent(
-    text + "\n\n(Joignez le fichier export\u00e9 si vous l'avez t\u00e9l\u00e9charg\u00e9.)",
+    text + "\n\n(Joignez le fichier exporté si vous l'avez téléchargé.)",
   )
   window.location.href = `mailto:?subject=${subject}&body=${body}`
 }
