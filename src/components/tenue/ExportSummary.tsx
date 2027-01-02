@@ -68,6 +68,30 @@ export function ExportSummary() {
     }
   }
 
+  function runPrintTest() {
+    try {
+      const before = Date.now()
+      window.print()
+      const elapsed = Date.now() - before
+      // Si print() revient très vite sans dialogue, le navigateur peut l'avoir ignoré.
+      if (elapsed < 30) {
+        setDone(
+          `Test impression: window.print() a répondu en ${elapsed} ms (dialogue probablement bloqué ou ignoré). Essayez Ctrl+P manuellement.`,
+        )
+      } else {
+        setDone(
+          `Test impression OK (${elapsed} ms). Si la boîte s'est ouverte, l'export PDF peut fonctionner.`,
+        )
+      }
+    } catch (err) {
+      setDone(
+        err instanceof Error
+          ? `Test impression échoué: ${err.message}`
+          : "Test impression échoué (exception navigateur).",
+      )
+    }
+  }
+
   function runEmail() {
     try {
       const text = buildTextSummary(payload)
@@ -150,6 +174,9 @@ export function ExportSummary() {
         </button>
         <button type="button" className={quietBtn} onClick={runAi} disabled={aiLoading}>
           {aiLoading ? "Résumé en cours…" : "Résumé IA"}
+        </button>
+        <button type="button" className={quietBtn} onClick={runPrintTest}>
+          Test impression
         </button>
       </div>
 
