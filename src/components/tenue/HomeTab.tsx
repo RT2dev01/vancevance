@@ -54,7 +54,7 @@ export function HomeTab() {
           <span className="tenue-mark-arc-soft" />
           <span className="tenue-mark-core" />
         </div>
-        <h1 className="mt-6 text-hero font-medium tracking-tight text-ink">Cockpit</h1>
+        <h1 className="mt-6 text-hero font-medium tracking-tight text-ink">Tréso</h1>
         <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-muted">
           Des comptes clairs. Rien n&apos;est envoyé sans vous.
         </p>

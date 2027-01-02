@@ -27,7 +27,7 @@ export function TenueApp() {
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme)
-    document.title = "Cockpit"
+    document.title = "Tréso"
   }, [theme])
 
   useEffect(() => {
@@ -44,6 +44,11 @@ export function TenueApp() {
         {tab === "vue" ? <VueTab /> : null}
         {tab === "regles" ? <ReglesTab /> : null}
         {tab === "export" ? <ExportTab /> : null}
+        <p className="mt-8 pb-4 text-center text-xs text-muted print:hidden">
+          <a className="underline underline-offset-4" href="/cadre-legal.html">
+            Cadre légal
+          </a>
+        </p>
       </div>
       <AppNav />
     </div>
@@ -66,7 +71,7 @@ function TopBar({ bookMode }: { bookMode: "foyer" | "atelier" | "both" }) {
           className="text-xs font-medium uppercase tracking-[0.18em] text-muted"
           onClick={() => setTab("accueil")}
         >
-          Cockpit
+          Tréso
         </button>
         {bookMode === "both" ? (
           <div className="flex rounded-full bg-sheet p-1" role="group" aria-label="Livre">

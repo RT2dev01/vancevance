@@ -39,7 +39,7 @@ function localSummary(text: string, bookLabel: string, month: string): string {
   parts.push("3. Vérifier les ordres permanents actifs avant le prochain mois.")
   parts.push("")
   parts.push(
-    "_Résumé local (sans clé API). Les montants ci-dessus viennent uniquement de votre export Tenue._",
+    "_Résumé local (sans clé API). Les montants ci-dessus viennent uniquement de votre export Tréso._",
   )
   return parts.join("\n")
 }
@@ -48,7 +48,7 @@ async function xaiSummary(text: string, bookLabel: string, month: string): Promi
   const key = process.env.XAI_API_KEY
   if (!key) return null
 
-  const system = `Tu es l'assistant de lecture des comptes pour l'app Tenue (CHF, livres Foyer/Entreprise).
+  const system = `Tu es l'assistant de lecture des comptes pour l'app Tréso (CHF, livres Foyer/Entreprise).
 Réponds en français, ton sobre. Structure:
 - **Solde** (1 phrase + totaux)
 - **Postes qui pèsent**

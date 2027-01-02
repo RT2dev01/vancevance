@@ -43,10 +43,10 @@ function escapeCsv(value: string): string {
 
 function escapeHtml(value: string): string {
   return String(value)
-    .replace(/&/g, "&")
-    .replace(/</g, "<")
-    .replace(/>/g, ">")
-    .replace(/"/g, """)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
 }
 
 function escapeXml(value: string): string {
@@ -286,7 +286,7 @@ export function buildTextSummary(input: ExportInput): string {
   }
 
   lines.push("")
-  lines.push("Document généré avec Cockpit. Aucune donnée n'a été envoyée à un serveur.")
+  lines.push("Document généré avec Tréso. Aucune donnée n'a été envoyée à un serveur.")
   return lines.join("\n")
 }
 
@@ -444,7 +444,7 @@ function buildPdfBodyHtml(input: ExportInput): string {
     </thead>
     <tbody>${tableRows}</tbody>
   </table>
-  <p class="footer">Document généré avec Cockpit.</p>`
+  <p class="footer">Document généré avec Tréso.</p>`
 }
 
 function downloadHtmlFallback(input: ExportInput, bodyHtml: string): PrintResult {
