@@ -39,10 +39,10 @@ function escapeCsv(value: string): string {
 
 function escapeXml(value: string): string {
   return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">")
+    .replace(/"/g, """)
 }
 
 function entityLabel(book: BookId, companyName?: string): string {
@@ -189,7 +189,7 @@ export function exportExcelXml(input: ExportInput): void {
   )
 }
 
-export function exportPdfPrint(input: ExportInput): void {
+function buildPdfHtml(input: ExportInput): string {
   const { book, month, analysis, entries, budgets = [], companyName } = input
   const label = entityLabel(book, companyName)
   const rows = monthEntries(entries, book, month)
@@ -226,7 +226,7 @@ export function exportPdfPrint(input: ExportInput): void {
           )
           .join("")
 
-  const html = `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
@@ -241,7 +241,10 @@ export function exportPdfPrint(input: ExportInput): void {
     table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.9rem; }
     th, td { border-bottom: 1px solid #d4ccbf; padding: 0.4rem 0.35rem; text-align: left; }
     th { font-weight: 600; }
-    @media print { body { margin: 0; } }
+    @media print {
+      body { margin: 0; }
+      .no-print { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -258,22 +261,75 @@ export function exportPdfPrint(input: ExportInput): void {
     <thead><tr><th>Date</th><th>Sens</th><th>Poste</th><th>Libellé</th><th>Montant</th></tr></thead>
     <tbody>${tableRows}</tbody>
   </table>
-  <p class="muted" style="margin-top:2rem">Généré localement par Cockpit. Choisissez « Enregistrer au format PDF » dans la boîte d'impression.</p>
-  <script>window.onload = function () { window.print(); }</script>
+  <p class="muted" style="margin-top:2rem">Généré localement par Cockpit. Dans la boîte d'impression, choisissez « Enregistrer au format PDF ».</p>
 </body>
 </html>`
-
-  const w = window.open("", "_blank", "noopener,noreferrer")
-  if (!w) {
-    alert("Autorisez les pop-ups pour générer le PDF.")
-    return
-  }
-  w.document.open()
-  w.document.write(html)
-  w.document.close()
 }
 
-export function openMailtoSummary(text: string, book: BookId, month: string, companyName?: string): void {
+/** Ouvre le dialogue d'impression via un iframe (pas de pop-up bloquée). */
+export function exportPdfPrint(input: ExportInput): void {
+  const html = buildPdfHtml(input)
+  const iframe = document.createElement("iframe")
+  iframe.setAttribute("title", "Impression PDF Cockpit")
+  iframe.style.position = "fixed"
+  iframe.style.right = "0"
+  iframe.style.bottom = "0"
+  iframe.style.width = "0"
+  iframe.style.height = "0"
+  iframe.style.border = "0"
+  iframe.style.opacity = "0"
+  iframe.style.pointerEvents = "none"
+  document.body.appendChild(iframe)
+
+  const doc = iframe.contentDocument ?? iframe.contentWindow?.document
+  if (!doc) {
+    iframe.remove()
+    // Repli : télécharger le HTML (l'utilisateur peut l'ouvrir et imprimer).
+    const slug = slugPart(entityLabel(input.book, input.companyName)) || input.book
+    downloadBlob(
+      `cockpit-${slug}-${input.month}.html`,
+      new Blob([html], { type: "text/html;charset=utf-8" }),
+    )
+    return
+  }
+
+  doc.open()
+  doc.write(html)
+  doc.close()
+
+  const win = iframe.contentWindow
+  if (!win) {
+    iframe.remove()
+    return
+  }
+
+  const cleanup = () => {
+    setTimeout(() => iframe.remove(), 1000)
+  }
+
+  // Attendre le chargement des styles avant print.
+  const trigger = () => {
+    try {
+      win.focus()
+      win.print()
+    } finally {
+      cleanup()
+    }
+  }
+
+  if (doc.readyState === "complete") {
+    setTimeout(trigger, 50)
+  } else {
+    iframe.onload = () => setTimeout(trigger, 50)
+  }
+}
+
+export function openMailtoSummary(
+  text: string,
+  book: BookId,
+  month: string,
+  companyName?: string,
+): void {
   const label = entityLabel(book, companyName)
   const subject = encodeURIComponent(`Décompte Cockpit — ${label} — ${capitalize(monthLabel(month))}`)
   const body = encodeURIComponent(
