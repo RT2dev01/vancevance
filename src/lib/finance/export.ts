@@ -43,10 +43,10 @@ function escapeCsv(value: string): string {
 
 function escapeHtml(value: string): string {
   return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">")
+    .replace(/"/g, """)
 }
 
 function escapeXml(value: string): string {
@@ -73,7 +73,7 @@ export function buildTextSummary(input: ExportInput): string {
   const label = entityLabel(book, companyName)
   const rows = monthEntries(entries, book, month)
   const lines: string[] = [
-    `Cockpit — décompte ${label}`,
+    `Décompte — ${label}`,
     capitalize(monthLabel(month)),
     "",
     `Entrées: ${formatCents(analysis.inCents)}`,
@@ -109,7 +109,7 @@ export function buildTextSummary(input: ExportInput): string {
   }
 
   lines.push("")
-  lines.push("Généré localement par Cockpit. Aucune donnée n'a été envoyée à un serveur.")
+  lines.push("Document généré avec Cockpit. Aucune donnée n'a été envoyée à un serveur.")
   return lines.join("\n")
 }
 
@@ -129,8 +129,7 @@ export function exportCsv(input: ExportInput): void {
     ].map(escapeCsv)
   })
   const summary = [
-    ["Application", "Cockpit"],
-    ["Livre / entité", label],
+    ["Entité", label],
     ["Mois", capitalize(monthLabel(month))],
     ["Entrées", (analysis.inCents / 100).toFixed(2).replace(".", ",")],
     ["Sorties", (analysis.outCents / 100).toFixed(2).replace(".", ",")],
@@ -145,7 +144,7 @@ export function exportCsv(input: ExportInput): void {
 
   const slug = slugPart(label) || book
   downloadBlob(
-    `cockpit-${slug}-${month}.csv`,
+    `decompte-${slug}-${month}.csv`,
     new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }),
   )
 }
@@ -163,7 +162,7 @@ export function exportExcelXml(input: ExportInput): void {
   const row = (cells: string) => `<Row>${cells}</Row>`
 
   const xmlRows = [
-    row(cell("Cockpit — décompte") + cell(label)),
+    row(cell("Décompte") + cell(label)),
     row(cell("Mois") + cell(capitalize(monthLabel(month)))),
     row(cell("Entrées") + cell(analysis.inCents / 100, "Number")),
     row(cell("Sorties") + cell(analysis.outCents / 100, "Number")),
@@ -194,7 +193,7 @@ export function exportExcelXml(input: ExportInput): void {
 
   const slug = slugPart(label) || book
   downloadBlob(
-    `cockpit-${slug}-${month}.xls`,
+    `decompte-${slug}-${month}.xls`,
     new Blob([xml], { type: "application/vnd.ms-excel" }),
   )
 }
@@ -237,7 +236,8 @@ function buildPdfBodyHtml(input: ExportInput): string {
           .join("")
 
   return `
-  <h1>Cockpit — décompte ${escapeHtml(label)}</h1>
+  <h1>Décompte</h1>
+  <p class="entity">${escapeHtml(label)}</p>
   <p class="muted">${escapeHtml(capitalize(monthLabel(month)))}</p>
   <div class="totals">
     <div class="card"><div class="muted">Entrées</div><div>${escapeHtml(formatCents(analysis.inCents))}</div></div>
@@ -250,7 +250,7 @@ function buildPdfBodyHtml(input: ExportInput): string {
     <thead><tr><th>Date</th><th>Sens</th><th>Poste</th><th>Libellé</th><th>Montant</th></tr></thead>
     <tbody>${tableRows}</tbody>
   </table>
-  <p class="muted" style="margin-top:2rem">Généré localement par Cockpit. Dans la boîte d'impression, choisissez « Enregistrer au format PDF ».</p>`
+  <p class="muted footer" style="margin-top:2rem">Document généré avec Cockpit. Dans la boîte d'impression, choisissez « Enregistrer au format PDF ».</p>`
 }
 
 function downloadHtmlFallback(input: ExportInput, bodyHtml: string): PrintResult {
@@ -260,10 +260,12 @@ function downloadHtmlFallback(input: ExportInput, bodyHtml: string): PrintResult
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
-  <title>Décompte ${escapeHtml(label)}</title>
+  <title>Décompte — ${escapeHtml(label)}</title>
   <style>
     body { font-family: system-ui, sans-serif; color: #1c1916; margin: 2rem; max-width: 800px; }
-    h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-top: 1.5rem; }
+    h1 { font-size: 1.4rem; margin-bottom: 0.15rem; }
+    .entity { font-size: 1.1rem; font-weight: 500; margin: 0 0 0.25rem; }
+    h2 { font-size: 1.1rem; margin-top: 1.5rem; }
     .muted { color: #4a453e; font-size: 0.9rem; }
     .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 0; }
     .card { border: 1px solid #d4ccbf; border-radius: 8px; padding: 0.75rem 1rem; }
@@ -274,7 +276,7 @@ function downloadHtmlFallback(input: ExportInput, bodyHtml: string): PrintResult
 <body>${bodyHtml}</body>
 </html>`
   try {
-    downloadBlob(`cockpit-${slug}-${input.month}.html`, new Blob([full], { type: "text/html;charset=utf-8" }))
+    downloadBlob(`decompte-${slug}-${input.month}.html`, new Blob([full], { type: "text/html;charset=utf-8" }))
     return { ok: true, method: "html-download" }
   } catch {
     return {
@@ -323,7 +325,8 @@ export function exportPdfPrint(input: ExportInput): PrintResult {
         color: #1c1916;
         background: #fff;
       }
-      #${ROOT_ID} h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
+      #${ROOT_ID} h1 { font-size: 1.4rem; margin-bottom: 0.15rem; }
+      #${ROOT_ID} .entity { font-size: 1.15rem; font-weight: 500; margin: 0 0 0.25rem; }
       #${ROOT_ID} h2 { font-size: 1.1rem; margin-top: 1.5rem; }
       #${ROOT_ID} .muted { color: #4a453e; font-size: 0.9rem; }
       #${ROOT_ID} .totals {
@@ -374,7 +377,6 @@ export function exportPdfPrint(input: ExportInput): PrintResult {
     }
     window.addEventListener("afterprint", onAfterPrint)
 
-    // Sécurité si afterprint n'est jamais déclenché
     setTimeout(cleanup, 60_000)
 
     try {
@@ -416,7 +418,7 @@ export function openMailtoSummary(
   companyName?: string,
 ): void {
   const label = entityLabel(book, companyName)
-  const subject = encodeURIComponent(`Décompte Cockpit — ${label} — ${capitalize(monthLabel(month))}`)
+  const subject = encodeURIComponent(`Décompte — ${label} — ${capitalize(monthLabel(month))}`)
   const body = encodeURIComponent(
     text + "\n\n(Joignez le fichier exporté si vous l'avez téléchargé.)",
   )
