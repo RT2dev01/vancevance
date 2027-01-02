@@ -5,6 +5,10 @@ import type { Analysis, BookId, Budget, Entry } from "./types.ts"
 
 export type ExportFormat = "pdf" | "csv" | "xlsx"
 
+export type PrintResult =
+  | { ok: true; method: "print" | "html-download" }
+  | { ok: false; message: string }
+
 type ExportInput = {
   book: BookId
   month: string
@@ -29,7 +33,7 @@ function downloadBlob(filename: string, blob: Blob) {
   document.body.appendChild(a)
   a.click()
   a.remove()
-  URL.revokeObjectURL(url)
+  setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
 
 function escapeCsv(value: string): string {
@@ -37,12 +41,16 @@ function escapeCsv(value: string): string {
   return value
 }
 
-function escapeXml(value: string): string {
+function escapeHtml(value: string): string {
   return value
-    .replace(/&/g, "&")
-    .replace(/</g, "<")
-    .replace(/>/g, ">")
-    .replace(/"/g, """)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+}
+
+function escapeXml(value: string): string {
+  return escapeHtml(value)
 }
 
 function entityLabel(book: BookId, companyName?: string): string {
@@ -94,7 +102,9 @@ export function buildTextSummary(input: ExportInput): string {
   } else {
     for (const e of rows) {
       const amount = formatCents(e.kind === "in" ? e.cents : -e.cents, { sign: true })
-      lines.push(`${e.date} | ${e.kind === "in" ? "Entrée" : "Sortie"} | ${e.category} | ${e.label} | ${amount}`)
+      lines.push(
+        `${e.date} | ${e.kind === "in" ? "Entrée" : "Sortie"} | ${e.category} | ${e.label} | ${amount}`,
+      )
     }
   }
 
@@ -189,7 +199,7 @@ export function exportExcelXml(input: ExportInput): void {
   )
 }
 
-function buildPdfHtml(input: ExportInput): string {
+function buildPdfBodyHtml(input: ExportInput): string {
   const { book, month, analysis, entries, budgets = [], companyName } = input
   const label = entityLabel(book, companyName)
   const rows = monthEntries(entries, book, month)
@@ -203,7 +213,7 @@ function buildPdfHtml(input: ExportInput): string {
             const spent =
               analysis.postes.find((p) => p.kind === "out" && p.category === b.category)?.cents ?? 0
             const over = spent > b.targetCents
-            return `<li>${escapeXml(b.category)}: ${formatCents(spent)} / ${formatCents(b.targetCents)}${
+            return `<li>${escapeHtml(b.category)}: ${escapeHtml(formatCents(spent))} / ${escapeHtml(formatCents(b.targetCents))}${
               over ? " <strong>(dépassé)</strong>" : ""
             }</li>`
           })
@@ -215,45 +225,24 @@ function buildPdfHtml(input: ExportInput): string {
       : rows
           .map(
             (e) => `<tr>
-        <td>${escapeXml(formatDay(e.date))}</td>
+        <td>${escapeHtml(formatDay(e.date))}</td>
         <td>${e.kind === "in" ? "Entrée" : "Sortie"}</td>
-        <td>${escapeXml(e.category)}</td>
-        <td>${escapeXml(e.label)}</td>
-        <td style="text-align:right;font-family:monospace">${escapeXml(
+        <td>${escapeHtml(e.category)}</td>
+        <td>${escapeHtml(e.label)}</td>
+        <td style="text-align:right;font-family:ui-monospace,monospace">${escapeHtml(
           formatCents(e.kind === "in" ? e.cents : -e.cents, { sign: true }),
         )}</td>
       </tr>`,
           )
           .join("")
 
-  return `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8" />
-  <title>Décompte ${escapeXml(label)} — ${escapeXml(capitalize(monthLabel(month)))}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; color: #1c1916; margin: 2rem; max-width: 800px; }
-    h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
-    h2 { font-size: 1.1rem; margin-top: 1.5rem; }
-    .muted { color: #4a453e; font-size: 0.9rem; }
-    .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 0; }
-    .card { border: 1px solid #d4ccbf; border-radius: 8px; padding: 0.75rem 1rem; }
-    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.9rem; }
-    th, td { border-bottom: 1px solid #d4ccbf; padding: 0.4rem 0.35rem; text-align: left; }
-    th { font-weight: 600; }
-    @media print {
-      body { margin: 0; }
-      .no-print { display: none !important; }
-    }
-  </style>
-</head>
-<body>
-  <h1>Cockpit — décompte ${escapeXml(label)}</h1>
-  <p class="muted">${escapeXml(capitalize(monthLabel(month)))}</p>
+  return `
+  <h1>Cockpit — décompte ${escapeHtml(label)}</h1>
+  <p class="muted">${escapeHtml(capitalize(monthLabel(month)))}</p>
   <div class="totals">
-    <div class="card"><div class="muted">Entrées</div><div>${escapeXml(formatCents(analysis.inCents))}</div></div>
-    <div class="card"><div class="muted">Sorties</div><div>${escapeXml(formatCents(analysis.outCents))}</div></div>
-    <div class="card"><div class="muted">Solde</div><div>${escapeXml(formatCents(analysis.balanceCents, { sign: true }))}</div></div>
+    <div class="card"><div class="muted">Entrées</div><div>${escapeHtml(formatCents(analysis.inCents))}</div></div>
+    <div class="card"><div class="muted">Sorties</div><div>${escapeHtml(formatCents(analysis.outCents))}</div></div>
+    <div class="card"><div class="muted">Solde</div><div>${escapeHtml(formatCents(analysis.balanceCents, { sign: true }))}</div></div>
   </div>
   ${budgetHtml}
   <h2>Mouvements</h2>
@@ -261,66 +250,162 @@ function buildPdfHtml(input: ExportInput): string {
     <thead><tr><th>Date</th><th>Sens</th><th>Poste</th><th>Libellé</th><th>Montant</th></tr></thead>
     <tbody>${tableRows}</tbody>
   </table>
-  <p class="muted" style="margin-top:2rem">Généré localement par Cockpit. Dans la boîte d'impression, choisissez « Enregistrer au format PDF ».</p>
-</body>
-</html>`
+  <p class="muted" style="margin-top:2rem">Généré localement par Cockpit. Dans la boîte d'impression, choisissez « Enregistrer au format PDF ».</p>`
 }
 
-/** Ouvre le dialogue d'impression via un iframe (pas de pop-up bloquée). */
-export function exportPdfPrint(input: ExportInput): void {
-  const html = buildPdfHtml(input)
-  const iframe = document.createElement("iframe")
-  iframe.setAttribute("title", "Impression PDF Cockpit")
-  iframe.style.position = "fixed"
-  iframe.style.right = "0"
-  iframe.style.bottom = "0"
-  iframe.style.width = "0"
-  iframe.style.height = "0"
-  iframe.style.border = "0"
-  iframe.style.opacity = "0"
-  iframe.style.pointerEvents = "none"
-  document.body.appendChild(iframe)
-
-  const doc = iframe.contentDocument ?? iframe.contentWindow?.document
-  if (!doc) {
-    iframe.remove()
-    // Repli : télécharger le HTML (l'utilisateur peut l'ouvrir et imprimer).
-    const slug = slugPart(entityLabel(input.book, input.companyName)) || input.book
-    downloadBlob(
-      `cockpit-${slug}-${input.month}.html`,
-      new Blob([html], { type: "text/html;charset=utf-8" }),
-    )
-    return
-  }
-
-  doc.open()
-  doc.write(html)
-  doc.close()
-
-  const win = iframe.contentWindow
-  if (!win) {
-    iframe.remove()
-    return
-  }
-
-  const cleanup = () => {
-    setTimeout(() => iframe.remove(), 1000)
-  }
-
-  // Attendre le chargement des styles avant print.
-  const trigger = () => {
-    try {
-      win.focus()
-      win.print()
-    } finally {
-      cleanup()
+function downloadHtmlFallback(input: ExportInput, bodyHtml: string): PrintResult {
+  const label = entityLabel(input.book, input.companyName)
+  const slug = slugPart(label) || input.book
+  const full = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Décompte ${escapeHtml(label)}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; color: #1c1916; margin: 2rem; max-width: 800px; }
+    h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-top: 1.5rem; }
+    .muted { color: #4a453e; font-size: 0.9rem; }
+    .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 0; }
+    .card { border: 1px solid #d4ccbf; border-radius: 8px; padding: 0.75rem 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { border-bottom: 1px solid #d4ccbf; padding: 0.4rem 0.35rem; text-align: left; }
+  </style>
+</head>
+<body>${bodyHtml}</body>
+</html>`
+  try {
+    downloadBlob(`cockpit-${slug}-${input.month}.html`, new Blob([full], { type: "text/html;charset=utf-8" }))
+    return { ok: true, method: "html-download" }
+  } catch {
+    return {
+      ok: false,
+      message: "Impossible d'ouvrir l'impression ni de télécharger le fichier HTML.",
     }
   }
+}
 
-  if (doc.readyState === "complete") {
-    setTimeout(trigger, 50)
-  } else {
-    iframe.onload = () => setTimeout(trigger, 50)
+/**
+ * Impression dans la même page (fiable, sans pop-up).
+ * Si print échoue → téléchargement HTML en repli.
+ */
+export function exportPdfPrint(input: ExportInput): PrintResult {
+  try {
+    const bodyHtml = buildPdfBodyHtml(input)
+    const STYLE_ID = "cockpit-print-style"
+    const ROOT_ID = "cockpit-print-root"
+
+    document.getElementById(STYLE_ID)?.remove()
+    document.getElementById(ROOT_ID)?.remove()
+
+    const style = document.createElement("style")
+    style.id = STYLE_ID
+    style.textContent = `
+      @media print {
+        body * { visibility: hidden !important; }
+        #${ROOT_ID}, #${ROOT_ID} * { visibility: visible !important; }
+        #${ROOT_ID} {
+          position: absolute !important;
+          left: 0 !important;
+          top: 0 !important;
+          width: 100% !important;
+          margin: 0 !important;
+          padding: 1.5rem !important;
+          background: #fff !important;
+          color: #1c1916 !important;
+        }
+      }
+      #${ROOT_ID} {
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        width: 800px;
+        font-family: system-ui, sans-serif;
+        color: #1c1916;
+        background: #fff;
+      }
+      #${ROOT_ID} h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
+      #${ROOT_ID} h2 { font-size: 1.1rem; margin-top: 1.5rem; }
+      #${ROOT_ID} .muted { color: #4a453e; font-size: 0.9rem; }
+      #${ROOT_ID} .totals {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin: 1rem 0;
+      }
+      #${ROOT_ID} .card {
+        border: 1px solid #d4ccbf;
+        border-radius: 8px;
+        padding: 0.75rem 1rem;
+      }
+      #${ROOT_ID} table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+      }
+      #${ROOT_ID} th, #${ROOT_ID} td {
+        border-bottom: 1px solid #d4ccbf;
+        padding: 0.4rem 0.35rem;
+        text-align: left;
+      }
+      #${ROOT_ID} th { font-weight: 600; }
+    `
+
+    const root = document.createElement("div")
+    root.id = ROOT_ID
+    root.setAttribute("aria-hidden", "true")
+    root.innerHTML = bodyHtml
+
+    document.head.appendChild(style)
+    document.body.appendChild(root)
+
+    const cleanup = () => {
+      try {
+        style.remove()
+        root.remove()
+      } catch {
+        /* ignore */
+      }
+    }
+
+    const onAfterPrint = () => {
+      window.removeEventListener("afterprint", onAfterPrint)
+      cleanup()
+    }
+    window.addEventListener("afterprint", onAfterPrint)
+
+    // Sécurité si afterprint n'est jamais déclenché
+    setTimeout(cleanup, 60_000)
+
+    try {
+      window.print()
+      return { ok: true, method: "print" }
+    } catch (err) {
+      cleanup()
+      window.removeEventListener("afterprint", onAfterPrint)
+      const fallback = downloadHtmlFallback(input, bodyHtml)
+      if (fallback.ok) return fallback
+      return {
+        ok: false,
+        message:
+          err instanceof Error
+            ? `Impression impossible: ${err.message}`
+            : "Impression impossible sur cet appareil.",
+      }
+    }
+  } catch (err) {
+    try {
+      const bodyHtml = buildPdfBodyHtml(input)
+      return downloadHtmlFallback(input, bodyHtml)
+    } catch {
+      return {
+        ok: false,
+        message:
+          err instanceof Error
+            ? `Erreur PDF: ${err.message}`
+            : "Erreur inattendue lors de la génération PDF.",
+      }
+    }
   }
 }
 

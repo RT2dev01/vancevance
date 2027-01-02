@@ -33,22 +33,53 @@ export function ExportSummary() {
   const payload = { book, month, analysis, entries, budgets, companyName }
 
   function runExport() {
-    if (format === "csv") {
-      exportCsv(payload)
-      setDone("Fichier CSV téléchargé.")
-    } else if (format === "xlsx") {
-      exportExcelXml(payload)
-      setDone("Fichier Excel (.xls) téléchargé.")
-    } else {
-      exportPdfPrint(payload)
-      setDone("Fenêtre d'impression ouverte — choisissez « Enregistrer au format PDF ».")
+    try {
+      if (format === "csv") {
+        exportCsv(payload)
+        setDone("Fichier CSV téléchargé.")
+        return
+      }
+      if (format === "xlsx") {
+        exportExcelXml(payload)
+        setDone("Fichier Excel (.xls) téléchargé.")
+        return
+      }
+
+      const result = exportPdfPrint(payload)
+      if (!result.ok) {
+        setDone(result.message)
+        return
+      }
+      if (result.method === "html-download") {
+        setDone(
+          "Impression indisponible : un fichier HTML a été téléchargé. Ouvrez-le puis Ctrl+P → Enregistrer en PDF.",
+        )
+        return
+      }
+      setDone(
+        "Boîte d'impression ouverte. Destination : « Enregistrer au format PDF » (pas l'imprimante).",
+      )
+    } catch (err) {
+      setDone(
+        err instanceof Error
+          ? `Export impossible: ${err.message}`
+          : "Export impossible sur cet appareil.",
+      )
     }
   }
 
   function runEmail() {
-    const text = buildTextSummary(payload)
-    openMailtoSummary(text, book, month, companyName)
-    setDone("Client e-mail ouvert avec le résumé. Joignez le fichier exporté si besoin.")
+    try {
+      const text = buildTextSummary(payload)
+      openMailtoSummary(text, book, month, companyName)
+      setDone("Client e-mail ouvert avec le résumé. Joignez le fichier exporté si besoin.")
+    } catch (err) {
+      setDone(
+        err instanceof Error
+          ? `E-mail impossible: ${err.message}`
+          : "Impossible d'ouvrir le client e-mail.",
+      )
+    }
   }
 
   async function runAi() {
