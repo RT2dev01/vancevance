@@ -42,11 +42,11 @@ function escapeCsv(value: string): string {
 }
 
 function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&")
-    .replace(/</g, "<")
-    .replace(/>/g, ">")
-    .replace(/"/g, """)
+  return String(value)
+    .replace(/&/g, "\u0026amp;")
+    .replace(/</g, "\u0026lt;")
+    .replace(/>/g, "\u0026gt;")
+    .replace(/"/g, "\u0026quot;")
 }
 
 function escapeXml(value: string): string {
@@ -73,10 +73,11 @@ export function buildTextSummary(input: ExportInput): string {
   const label = entityLabel(book, companyName)
   const rows = monthEntries(entries, book, month)
   const lines: string[] = [
-    `Décompte — ${label}`,
+    "D\u00e9compte",
+    label,
     capitalize(monthLabel(month)),
     "",
-    `Entrées: ${formatCents(analysis.inCents)}`,
+    `Entr\u00e9es: ${formatCents(analysis.inCents)}`,
     `Sorties: ${formatCents(analysis.outCents)}`,
     `Solde: ${formatCents(analysis.balanceCents, { sign: true })}`,
     "",
@@ -89,7 +90,7 @@ export function buildTextSummary(input: ExportInput): string {
         analysis.postes.find((p) => p.kind === "out" && p.category === b.category)?.cents ?? 0
       lines.push(
         `- ${b.category}: ${formatCents(spent)} / ${formatCents(b.targetCents)}${
-          spent > b.targetCents ? " (dépassé)" : ""
+          spent > b.targetCents ? " (d\u00e9pass\u00e9)" : ""
         }`,
       )
     }
@@ -103,13 +104,13 @@ export function buildTextSummary(input: ExportInput): string {
     for (const e of rows) {
       const amount = formatCents(e.kind === "in" ? e.cents : -e.cents, { sign: true })
       lines.push(
-        `${e.date} | ${e.kind === "in" ? "Entrée" : "Sortie"} | ${e.category} | ${e.label} | ${amount}`,
+        `${e.date} | ${e.kind === "in" ? "Entr\u00e9e" : "Sortie"} | ${e.category} | ${e.label} | ${amount}`,
       )
     }
   }
 
   lines.push("")
-  lines.push("Document généré avec Cockpit. Aucune donnée n'a été envoyée à un serveur.")
+  lines.push("Document g\u00e9n\u00e9r\u00e9 avec Cockpit. Aucune donn\u00e9e n'a \u00e9t\u00e9 envoy\u00e9e \u00e0 un serveur.")
   return lines.join("\n")
 }
 
@@ -117,21 +118,21 @@ export function exportCsv(input: ExportInput): void {
   const { book, month, analysis, entries, companyName } = input
   const label = entityLabel(book, companyName)
   const rows = monthEntries(entries, book, month)
-  const header = ["Date", "Sens", "Poste", "Libellé", "Montant CHF"]
+  const header = ["Date", "Sens", "Poste", "Libell\u00e9", "Montant CHF"]
   const body = rows.map((e) => {
     const amount = (e.kind === "in" ? e.cents : -e.cents) / 100
     return [
       e.date,
-      e.kind === "in" ? "Entrée" : "Sortie",
+      e.kind === "in" ? "Entr\u00e9e" : "Sortie",
       e.category,
       e.label,
       amount.toFixed(2).replace(".", ","),
     ].map(escapeCsv)
   })
   const summary = [
-    ["Entité", label],
+    ["Entit\u00e9", label],
     ["Mois", capitalize(monthLabel(month))],
-    ["Entrées", (analysis.inCents / 100).toFixed(2).replace(".", ",")],
+    ["Entr\u00e9es", (analysis.inCents / 100).toFixed(2).replace(".", ",")],
     ["Sorties", (analysis.outCents / 100).toFixed(2).replace(".", ",")],
     ["Solde", (analysis.balanceCents / 100).toFixed(2).replace(".", ",")],
     [],
@@ -162,17 +163,17 @@ export function exportExcelXml(input: ExportInput): void {
   const row = (cells: string) => `<Row>${cells}</Row>`
 
   const xmlRows = [
-    row(cell("Décompte") + cell(label)),
+    row(cell("D\u00e9compte") + cell(label)),
     row(cell("Mois") + cell(capitalize(monthLabel(month)))),
-    row(cell("Entrées") + cell(analysis.inCents / 100, "Number")),
+    row(cell("Entr\u00e9es") + cell(analysis.inCents / 100, "Number")),
     row(cell("Sorties") + cell(analysis.outCents / 100, "Number")),
     row(cell("Solde") + cell(analysis.balanceCents / 100, "Number")),
     row(""),
-    row(cell("Date") + cell("Sens") + cell("Poste") + cell("Libellé") + cell("Montant CHF")),
+    row(cell("Date") + cell("Sens") + cell("Poste") + cell("Libell\u00e9") + cell("Montant CHF")),
     ...rows.map((e) =>
       row(
         cell(e.date) +
-          cell(e.kind === "in" ? "Entrée" : "Sortie") +
+          cell(e.kind === "in" ? "Entr\u00e9e" : "Sortie") +
           cell(e.category) +
           cell(e.label) +
           cell((e.kind === "in" ? e.cents : -e.cents) / 100, "Number"),
@@ -180,16 +181,7 @@ export function exportExcelXml(input: ExportInput): void {
     ),
   ].join("")
 
-  const xml = `<?xml version="1.0"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
- <Worksheet ss:Name="Décompte">
-  <Table>
-   ${xmlRows}
-  </Table>
- </Worksheet>
-</Workbook>`
+  const xml = `<?xml version="1.0"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"\n xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n <Worksheet ss:Name="D\u00e9compte">\n  <Table>\n   ${xmlRows}\n  </Table>\n </Worksheet>\n</Workbook>`
 
   const slug = slugPart(label) || book
   downloadBlob(
@@ -213,7 +205,7 @@ function buildPdfBodyHtml(input: ExportInput): string {
               analysis.postes.find((p) => p.kind === "out" && p.category === b.category)?.cents ?? 0
             const over = spent > b.targetCents
             return `<li>${escapeHtml(b.category)}: ${escapeHtml(formatCents(spent))} / ${escapeHtml(formatCents(b.targetCents))}${
-              over ? " <strong>(dépassé)</strong>" : ""
+              over ? " <strong>(d\u00e9pass\u00e9)</strong>" : ""
             }</li>`
           })
           .join("")}</ul>`
@@ -225,7 +217,7 @@ function buildPdfBodyHtml(input: ExportInput): string {
           .map(
             (e) => `<tr>
         <td>${escapeHtml(formatDay(e.date))}</td>
-        <td>${e.kind === "in" ? "Entrée" : "Sortie"}</td>
+        <td>${e.kind === "in" ? "Entr\u00e9e" : "Sortie"}</td>
         <td>${escapeHtml(e.category)}</td>
         <td>${escapeHtml(e.label)}</td>
         <td style="text-align:right;font-family:ui-monospace,monospace">${escapeHtml(
@@ -235,22 +227,25 @@ function buildPdfBodyHtml(input: ExportInput): string {
           )
           .join("")
 
+  // Titre et nom d'entreprise sur des lignes s\u00e9par\u00e9es — jamais "Cockpit" \u00e0 c\u00f4t\u00e9 du nom.
   return `
-  <h1>Décompte</h1>
-  <p class="entity">${escapeHtml(label)}</p>
-  <p class="muted">${escapeHtml(capitalize(monthLabel(month)))}</p>
+  <header class="print-header">
+    <p class="doc-kind">D\u00e9compte</p>
+    <p class="entity">${escapeHtml(label)}</p>
+    <p class="muted">${escapeHtml(capitalize(monthLabel(month)))}</p>
+  </header>
   <div class="totals">
-    <div class="card"><div class="muted">Entrées</div><div>${escapeHtml(formatCents(analysis.inCents))}</div></div>
+    <div class="card"><div class="muted">Entr\u00e9es</div><div>${escapeHtml(formatCents(analysis.inCents))}</div></div>
     <div class="card"><div class="muted">Sorties</div><div>${escapeHtml(formatCents(analysis.outCents))}</div></div>
     <div class="card"><div class="muted">Solde</div><div>${escapeHtml(formatCents(analysis.balanceCents, { sign: true }))}</div></div>
   </div>
   ${budgetHtml}
   <h2>Mouvements</h2>
   <table>
-    <thead><tr><th>Date</th><th>Sens</th><th>Poste</th><th>Libellé</th><th>Montant</th></tr></thead>
+    <thead><tr><th>Date</th><th>Sens</th><th>Poste</th><th>Libell\u00e9</th><th>Montant</th></tr></thead>
     <tbody>${tableRows}</tbody>
   </table>
-  <p class="muted footer" style="margin-top:2rem">Document généré avec Cockpit. Dans la boîte d'impression, choisissez « Enregistrer au format PDF ».</p>`
+  <p class="muted footer">Document g\u00e9n\u00e9r\u00e9 avec Cockpit.</p>`
 }
 
 function downloadHtmlFallback(input: ExportInput, bodyHtml: string): PrintResult {
@@ -260,13 +255,14 @@ function downloadHtmlFallback(input: ExportInput, bodyHtml: string): PrintResult
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
-  <title>Décompte — ${escapeHtml(label)}</title>
+  <title>D\u00e9compte — ${escapeHtml(label)}</title>
   <style>
     body { font-family: system-ui, sans-serif; color: #1c1916; margin: 2rem; max-width: 800px; }
-    h1 { font-size: 1.4rem; margin-bottom: 0.15rem; }
-    .entity { font-size: 1.1rem; font-weight: 500; margin: 0 0 0.25rem; }
+    .doc-kind { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: #4a453e; margin: 0 0 0.35rem; }
+    .entity { font-size: 1.5rem; font-weight: 600; margin: 0 0 0.25rem; }
     h2 { font-size: 1.1rem; margin-top: 1.5rem; }
     .muted { color: #4a453e; font-size: 0.9rem; }
+    .footer { margin-top: 2rem; }
     .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 0; }
     .card { border: 1px solid #d4ccbf; border-radius: 8px; padding: 0.75rem 1rem; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -281,15 +277,11 @@ function downloadHtmlFallback(input: ExportInput, bodyHtml: string): PrintResult
   } catch {
     return {
       ok: false,
-      message: "Impossible d'ouvrir l'impression ni de télécharger le fichier HTML.",
+      message: "Impossible d'ouvrir l'impression ni de t\u00e9l\u00e9charger le fichier HTML.",
     }
   }
 }
 
-/**
- * Impression dans la même page (fiable, sans pop-up).
- * Si print échoue → téléchargement HTML en repli.
- */
 export function exportPdfPrint(input: ExportInput): PrintResult {
   try {
     const bodyHtml = buildPdfBodyHtml(input)
@@ -301,34 +293,53 @@ export function exportPdfPrint(input: ExportInput): PrintResult {
 
     const style = document.createElement("style")
     style.id = STYLE_ID
+    // Masquer toute l'UI app (y compris "Cockpit" en barre) ; n'imprimer que le d\u00e9compte.
     style.textContent = `
       @media print {
-        body * { visibility: hidden !important; }
-        #${ROOT_ID}, #${ROOT_ID} * { visibility: visible !important; }
+        html, body {
+          background: #fff !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+        body > *:not(#${ROOT_ID}) {
+          display: none !important;
+        }
         #${ROOT_ID} {
-          position: absolute !important;
-          left: 0 !important;
-          top: 0 !important;
+          display: block !important;
+          position: static !important;
+          left: auto !important;
           width: 100% !important;
           margin: 0 !important;
-          padding: 1.5rem !important;
+          padding: 1.25rem 1.5rem !important;
           background: #fff !important;
           color: #1c1916 !important;
         }
       }
       #${ROOT_ID} {
         position: absolute;
-        left: -9999px;
+        left: -10000px;
         top: 0;
         width: 800px;
         font-family: system-ui, sans-serif;
         color: #1c1916;
         background: #fff;
       }
-      #${ROOT_ID} h1 { font-size: 1.4rem; margin-bottom: 0.15rem; }
-      #${ROOT_ID} .entity { font-size: 1.15rem; font-weight: 500; margin: 0 0 0.25rem; }
+      #${ROOT_ID} .doc-kind {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #4a453e;
+        margin: 0 0 0.4rem;
+      }
+      #${ROOT_ID} .entity {
+        font-size: 1.55rem;
+        font-weight: 600;
+        margin: 0 0 0.25rem;
+        line-height: 1.2;
+      }
       #${ROOT_ID} h2 { font-size: 1.1rem; margin-top: 1.5rem; }
       #${ROOT_ID} .muted { color: #4a453e; font-size: 0.9rem; }
+      #${ROOT_ID} .footer { margin-top: 2rem; }
       #${ROOT_ID} .totals {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -376,7 +387,6 @@ export function exportPdfPrint(input: ExportInput): PrintResult {
       cleanup()
     }
     window.addEventListener("afterprint", onAfterPrint)
-
     setTimeout(cleanup, 60_000)
 
     try {
@@ -405,7 +415,7 @@ export function exportPdfPrint(input: ExportInput): PrintResult {
         message:
           err instanceof Error
             ? `Erreur PDF: ${err.message}`
-            : "Erreur inattendue lors de la génération PDF.",
+            : "Erreur inattendue lors de la g\u00e9n\u00e9ration PDF.",
       }
     }
   }
@@ -418,9 +428,9 @@ export function openMailtoSummary(
   companyName?: string,
 ): void {
   const label = entityLabel(book, companyName)
-  const subject = encodeURIComponent(`Décompte — ${label} — ${capitalize(monthLabel(month))}`)
+  const subject = encodeURIComponent(`D\u00e9compte — ${label} — ${capitalize(monthLabel(month))}`)
   const body = encodeURIComponent(
-    text + "\n\n(Joignez le fichier exporté si vous l'avez téléchargé.)",
+    text + "\n\n(Joignez le fichier export\u00e9 si vous l'avez t\u00e9l\u00e9charg\u00e9.)",
   )
   window.location.href = `mailto:?subject=${subject}&body=${body}`
 }
